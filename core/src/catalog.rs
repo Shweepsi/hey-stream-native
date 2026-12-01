@@ -929,7 +929,13 @@ mod tests {
                 serde_json::json!([{"stream_id": 1, "name": "A", "added": 100}]),
             )
             .unwrap();
-            catalog.store_movies(&[], &movies, 1_000).unwrap();
+            // Une catégorie : sans elle, la réponse passe pour incomplète et la
+            // section resterait à rafraîchir.
+            let categories: Vec<Category> = serde_json::from_value(
+                serde_json::json!([{"category_id": "1", "category_name": "Films"}]),
+            )
+            .unwrap();
+            catalog.store_movies(&categories, &movies, 1_000).unwrap();
             assert!(!catalog.needs_refresh(Section::Movies, 2_000).unwrap());
             catalog
                 .conn
