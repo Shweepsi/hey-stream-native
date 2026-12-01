@@ -87,6 +87,10 @@ pub struct Series {
     pub plot: Option<String>,
     #[serde(default, deserialize_with = "opt_string")]
     pub rating: Option<String>,
+    /// Dernière mise à jour de la série (timestamp Unix) : nouvel épisode ou
+    /// ajout au catalogue. Sert à « Récents ».
+    #[serde(default, deserialize_with = "opt_i64")]
+    pub last_modified: Option<i64>,
     /// Marquage adulte du fournisseur (`"is_adult": "1"`), verrouillé par le
     /// contrôle parental quelle que soit la catégorie.
     #[serde(default, deserialize_with = "flag")]

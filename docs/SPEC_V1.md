@@ -45,7 +45,9 @@ immédiate (authentification), message clair en cas d'échec. Rien d'autre
 ## Films
 
 - Catégories à gauche | **grille d'affiches** à droite.
-- Catégories spéciales en tête : **Continuer** (films commencés), **Favoris**.
+- Catégories spéciales en tête : **Continuer** (films commencés), **Favoris**,
+  **Récents** (les 100 derniers films ajoutés au catalogue, d'après la date
+  d'ajout du fournisseur ; masquée si le fournisseur n'en donne pas).
 - **Barre de progression** sur l'affiche d'un film commencé.
 - Fiche : affiche, **résumé, année, durée, note** (données du fournisseur).
 - Lecture avec **reprise** à la dernière position.

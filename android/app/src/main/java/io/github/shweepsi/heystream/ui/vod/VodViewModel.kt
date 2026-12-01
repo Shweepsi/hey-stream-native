@@ -169,6 +169,12 @@ class VodViewModel(private val session: CoreSession, val section: Section) : Vie
                 session.withCore { it.favorites(section, offset.toUInt(), limit.toUInt()) }
             },
         )
+        CategoryKey.Latest -> OffsetPagingSource(
+            total = { session.withCore { it.latestCount(section).toInt() } },
+            load = { offset, limit ->
+                session.withCore { it.latest(section, offset.toUInt(), limit.toUInt()) }
+            },
+        )
         // « Continuer » n'est pas paginé (100 entrées au plus).
         CategoryKey.Continue -> OffsetPagingSource(total = { 0 }, load = { _, _ -> emptyList() })
     }
@@ -206,5 +212,7 @@ internal fun readData(core: HeyStreamCore, section: Section): VodData {
     }.distinctBy { it.id }
     // Secondaire : sans elle, l'ouverture habituelle.
     val last = runCatching { core.lastCategory(section) }.getOrNull()?.let(::vodCategoryKeyOf)
-    return VodData(categories, continueItems, countFavorites(core, section), last)
+    // Secondaire aussi : sans lui, « Récents » reste masqué.
+    val latestCount = runCatching { core.latestCount(section).toLong() }.getOrDefault(0L)
+    return VodData(categories, continueItems, countFavorites(core, section), last, latestCount)
 }

@@ -102,7 +102,7 @@ class VodLogicTest {
 
     @Test
     fun vodCategoryKeysSurviveStorage() {
-        listOf(CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Provider("12"), CategoryKey.Provider("a:b")).forEach {
+        listOf(CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Latest, CategoryKey.Provider("12"), CategoryKey.Provider("a:b")).forEach {
             assertEquals(it, vodCategoryKeyOf(it.listKey))
         }
         assertNull(vodCategoryKeyOf("n'importe quoi"))
@@ -153,15 +153,40 @@ class VodLogicTest {
 
     @Test
     fun specialCategoriesComeFirst() {
-        val list = categoriesOf(VodData(listOf(provider("a")), listOf(poster(1), poster(2)), favoritesCount = 7))
-        assertEquals(listOf(CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Provider("a")), list.map { it.key })
-        assertEquals(listOf(2L, 7L, 10L), list.map { it.count })
+        val list = categoriesOf(VodData(listOf(provider("a")), listOf(poster(1), poster(2)), favoritesCount = 7, latestCount = 100))
+        assertEquals(
+            listOf(CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Latest, CategoryKey.Provider("a")),
+            list.map { it.key },
+        )
+        assertEquals(listOf(2L, 7L, 100L, 10L), list.map { it.count })
     }
 
     @Test
     fun listKeysAreDistinct() {
-        val keys = listOf(CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Provider("@continue")).map { it.listKey }
+        val keys = listOf(
+            CategoryKey.Continue,
+            CategoryKey.Favorites,
+            CategoryKey.Latest,
+            CategoryKey.Provider("@continue"),
+            CategoryKey.Provider("@latest"),
+        ).map { it.listKey }
         assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun latestIsReopenedOnlyWhileItHasEntries() {
+        val remembered = CategoryKey.Latest
+        assertEquals(
+            CategoryKey.Latest,
+            resolveSelection(null, null, VodData(listOf(provider("a")), emptyList(), 0, last = remembered, latestCount = 100)),
+        )
+        // Le fournisseur ne donne plus de dates : la section s'ouvre sur sa première catégorie.
+        assertEquals(
+            CategoryKey.Provider("a"),
+            resolveSelection(null, null, VodData(listOf(provider("a")), emptyList(), 0, last = remembered, latestCount = 0)),
+        )
+        // Choisie à la main, elle s'ouvre toujours.
+        assertEquals(CategoryKey.Latest, resolveSelection(CategoryKey.Latest, null, data()))
     }
 
     @Test
@@ -186,6 +211,7 @@ class VodLogicTest {
         val categories = listOf(
             VodCategory(CategoryKey.Continue, name = null, count = 0),
             VodCategory(CategoryKey.Favorites, name = null, count = 4),
+            VodCategory(CategoryKey.Latest, name = null, count = 0),
             VodCategory(CategoryKey.Provider("7"), name = "Action", count = 0),
         )
         assertEquals(
@@ -193,5 +219,6 @@ class VodLogicTest {
             shownCategories(categories, CategoryKey.Provider("7")).map { it.key },
         )
         assertEquals(3, shownCategories(categories, CategoryKey.Continue).size)
+        assertEquals(3, shownCategories(categories, CategoryKey.Latest).size)
     }
 }
