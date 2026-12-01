@@ -190,6 +190,8 @@ fn upgrade_from_catalog_only_database_keeps_catalog() {
             "DROP TABLE favorite; DROP TABLE recent; DROP TABLE resume;
              DROP TABLE setting; DROP TABLE hidden_category; DROP TABLE epg; DROP TABLE epg_fetch;
              DROP TABLE watched; DROP TABLE series_episode;
+             DROP INDEX item_by_added;
+             ALTER TABLE item DROP COLUMN added;
              ALTER TABLE item DROP COLUMN is_adult;
              ALTER TABLE item DROP COLUMN raw_name;
              PRAGMA user_version = 1;",
@@ -587,7 +589,9 @@ fn migration_8_adds_the_episode_order_which_the_next_sheet_fills_in() {
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
         conn.execute_batch(
-            "ALTER TABLE series_episode DROP COLUMN sort_order;
+            "DROP INDEX item_by_added;
+             ALTER TABLE item DROP COLUMN added;
+             ALTER TABLE series_episode DROP COLUMN sort_order;
              PRAGMA user_version = 7;",
         )
         .unwrap();
