@@ -8,7 +8,7 @@ import io.github.shweepsi.heystream.core.Section
 import io.github.shweepsi.heystream.ui.Formats
 import io.github.shweepsi.heystream.ui.UiText
 
-/** Catégorie de la colonne de gauche : « Continuer », « Favoris » ou une du fournisseur. */
+/** Catégorie de la colonne de gauche : « Continuer », « Favoris », « Récents » ou une du fournisseur. */
 @Immutable
 sealed interface CategoryKey {
     /** Clé de liste, stable et unique (`LazyColumn`, état de défilement). */
@@ -22,6 +22,11 @@ sealed interface CategoryKey {
         override val listKey: String get() = "@favorites"
     }
 
+    /** Les 100 derniers films ou séries ajoutés au catalogue (taille fixée par le cœur). */
+    data object Latest : CategoryKey {
+        override val listKey: String get() = "@latest"
+    }
+
     data class Provider(val id: String) : CategoryKey {
         override val listKey: String get() = "c:$id"
     }
@@ -29,7 +34,7 @@ sealed interface CategoryKey {
 
 /**
  * Ligne de catégorie. [name] est celui du fournisseur (`null` pour
- * « Continuer » et « Favoris », traduits à l'affichage) ; [count] est absent
+ * « Continuer », « Favoris » et « Récents », traduits à l'affichage) ; [count] est absent
  * pour une catégorie verrouillée.
  */
 @Immutable
@@ -61,6 +66,8 @@ data class VodData(
     val favoritesCount: Long,
     /** Dernière catégorie ouverte (retenue par le cœur), si elle est connue. */
     val last: CategoryKey? = null,
+    /** Nombre d'entrées de « Récents » (0 : le fournisseur ne donne pas de dates). */
+    val latestCount: Long = 0,
 )
 
 /** État de l'écran Films / Séries. */
@@ -70,7 +77,7 @@ data class VodUiState(
     /** Premier chargement en cours. */
     val loading: Boolean = true,
     val error: UiText? = null,
-    /** « Continuer », « Favoris », puis les catégories du fournisseur. */
+    /** « Continuer », « Favoris », « Récents », puis les catégories du fournisseur. */
     val categories: List<VodCategory> = emptyList(),
     /** Catégorie ouverte ; `null` quand il n'y en a aucune à ouvrir. */
     val selected: CategoryKey? = null,
@@ -87,7 +94,6 @@ data class PinRequest(val create: Boolean, val key: CategoryKey)
 
 /** Nombre d'entrées de « Continuer » lues (une par film, une par série). */
 const val CONTINUE_LIMIT = 100
-
 /** Lecture correspondant à une section : film, ou épisode d'une série. */
 fun playbackKindOf(section: Section): PlaybackKind =
     if (section == Section.SERIES) PlaybackKind.EPISODE else PlaybackKind.MOVIE
@@ -118,14 +124,15 @@ fun posterOf(item: CatalogItem, fallback: Progress? = null): PosterUi = PosterUi
 fun resolveSelection(user: CategoryKey?, previous: CategoryKey?, data: VodData): CategoryKey? {
     fun openable(key: CategoryKey?): Boolean = when (key) {
         null -> false
-        CategoryKey.Continue, CategoryKey.Favorites -> true
+        CategoryKey.Continue, CategoryKey.Favorites, CategoryKey.Latest -> true
         is CategoryKey.Provider -> data.categories.any { it.key == key && !it.locked }
     }
-    // La dernière catégorie ouverte : seulement si elle s'ouvre encore (Favoris et « Continuer » non vides).
+    // La dernière catégorie ouverte : seulement si elle s'ouvre encore (Favoris, « Continuer » et « Récents » non vides).
     fun worthOpening(key: CategoryKey?): Boolean = when (key) {
         null -> false
         CategoryKey.Continue -> data.continueItems.isNotEmpty()
         CategoryKey.Favorites -> data.favoritesCount > 0
+        CategoryKey.Latest -> data.latestCount > 0
         is CategoryKey.Provider -> openable(key)
     }
     return when {
@@ -143,18 +150,20 @@ fun resolveSelection(user: CategoryKey?, previous: CategoryKey?, data: VodData):
 fun vodCategoryKeyOf(stored: String): CategoryKey? = when {
     stored == "@continue" -> CategoryKey.Continue
     stored == "@favorites" -> CategoryKey.Favorites
+    stored == "@latest" -> CategoryKey.Latest
     stored.startsWith("c:") -> CategoryKey.Provider(stored.removePrefix("c:"))
     else -> null
 }
 
-/** Colonne de gauche : « Continuer », « Favoris », puis le fournisseur. */
+/** Colonne de gauche : « Continuer », « Favoris », « Récents », puis le fournisseur. */
 fun categoriesOf(data: VodData): List<VodCategory> =
     listOf(
         VodCategory(CategoryKey.Continue, name = null, count = data.continueItems.size.toLong()),
         VodCategory(CategoryKey.Favorites, name = null, count = data.favoritesCount),
+        VodCategory(CategoryKey.Latest, name = null, count = data.latestCount),
     ) + data.categories
 
-/** Colonne affichée : « Continuer » et « Favoris » vides sont masqués, sauf s'ils sont ouverts. */
+/** Colonne affichée : « Continuer », « Favoris » et « Récents » vides sont masqués, sauf s'ils sont ouverts. */
 fun shownCategories(categories: List<VodCategory>, selected: CategoryKey?): List<VodCategory> =
     categories.filter { it.key is CategoryKey.Provider || (it.count ?: 0L) > 0L || it.key == selected }
 

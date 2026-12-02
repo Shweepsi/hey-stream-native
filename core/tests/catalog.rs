@@ -355,6 +355,8 @@ fn names_cleaned_with_older_rules_are_cleaned_again_on_open() {
         let conn = rusqlite::Connection::open(&path).unwrap();
         conn.execute_batch(
             "UPDATE item SET name = '4KL Apollo 13', search_key = '4kl apollo 13';
+             DROP INDEX item_by_added;
+             ALTER TABLE item DROP COLUMN added;
              ALTER TABLE series_episode DROP COLUMN sort_order;
              PRAGMA user_version = 5;",
         )
@@ -440,6 +442,8 @@ fn titles_cleaned_with_the_previous_rules_are_cleaned_again_on_open() {
             "UPDATE item SET name = 'Dune (2021) FHD' WHERE section = 'movies' AND id = 1;
              UPDATE item SET name = '15.Aout.2001.1080p.TF1.WEB-DL' WHERE section = 'movies' AND id = 4;
              UPDATE item SET name = 'Some.Movie.2020.WEB-DL' WHERE section = 'movies' AND id = 5;
+             DROP INDEX item_by_added;
+             ALTER TABLE item DROP COLUMN added;
              ALTER TABLE series_episode DROP COLUMN sort_order;
              PRAGMA user_version = 6;",
         )
@@ -463,4 +467,103 @@ fn titles_cleaned_with_the_previous_rules_are_cleaned_again_on_open() {
         .collect();
     assert_eq!(order, [4, 2, 1, 5]);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+fn ids(items: Vec<xtream_core::CatalogItem>) -> Vec<i64> {
+    items.into_iter().map(|i| i.id).collect()
+}
+
+#[test]
+fn latest_movies_are_the_newest_hundred() {
+    let mut catalog = Catalog::open_in_memory().unwrap();
+    let cats = categories(json!([
+        {"category_id": "1", "category_name": "Films"},
+        {"category_id": "9", "category_name": "XXX Adultes"}
+    ]));
+    // 120 films datés (le panneau les envoie en texte), un sans date, un daté
+    // de 0 (« inconnue »), et le plus récent de tous dans une catégorie adulte.
+    let mut movies: Vec<serde_json::Value> = (1..=120)
+        .map(|i| {
+            json!({"stream_id": i, "name": format!("Film {i}"), "category_id": "1",
+                        "added": (1_700_000_000 + i).to_string()})
+        })
+        .collect();
+    movies.push(json!({"stream_id": 500, "name": "Sans date", "category_id": "1"}));
+    movies.push(json!({"stream_id": 501, "name": "Date nulle", "category_id": "1", "added": "0"}));
+    movies.push(
+        json!({"stream_id": 502, "name": "Film adulte", "category_id": "9",
+                       "added": "1800000000"}),
+    );
+    let movies: Vec<Movie> = from_value(json!(movies)).unwrap();
+    catalog.store_movies(&cats, &movies, 1_000).unwrap();
+
+    // Les 100 derniers films non adultes : 120 à 21.
+    assert_eq!(catalog.latest_count(Section::Movies).unwrap(), 100);
+    assert_eq!(
+        ids(catalog.latest(Section::Movies, 0, 3).unwrap()),
+        [120, 119, 118]
+    );
+    // Les pages découpent la liste de 100, elles n'en sortent pas.
+    assert_eq!(
+        ids(catalog.latest(Section::Movies, 98, 10).unwrap()),
+        [22, 21]
+    );
+    assert!(catalog.latest(Section::Movies, 100, 10).unwrap().is_empty());
+    // Les autres sections n'ont pas de « Récents ».
+    assert_eq!(catalog.latest_count(Section::Series).unwrap(), 0);
+    assert_eq!(catalog.latest_count(Section::Live).unwrap(), 0);
+}
+
+#[test]
+fn latest_skips_hidden_categories_and_follows_the_next_refresh() {
+    let mut catalog = Catalog::open_in_memory().unwrap();
+    let cats = categories(json!([
+        {"category_id": "1", "category_name": "Films"},
+        {"category_id": "2", "category_name": "Masquée"}
+    ]));
+    let movies: Vec<Movie> = from_value(json!([
+        {"stream_id": 1, "name": "A", "category_id": "1", "added": 100},
+        {"stream_id": 2, "name": "B", "category_id": "2", "added": 300},
+        {"stream_id": 3, "name": "C", "category_id": "1", "added": 200}
+    ]))
+    .unwrap();
+    catalog.store_movies(&cats, &movies, 1_000).unwrap();
+    assert_eq!(
+        ids(catalog.latest(Section::Movies, 0, 10).unwrap()),
+        [2, 3, 1]
+    );
+
+    catalog
+        .set_category_hidden(Section::Movies, "2", true)
+        .unwrap();
+    assert_eq!(ids(catalog.latest(Section::Movies, 0, 10).unwrap()), [3, 1]);
+    assert_eq!(catalog.latest_count(Section::Movies).unwrap(), 2);
+
+    // Un nouveau rafraîchissement remplace les dates.
+    let newer: Vec<Movie> = from_value(json!([
+        {"stream_id": 1, "name": "A", "category_id": "1", "added": 900},
+        {"stream_id": 3, "name": "C", "category_id": "1", "added": 200}
+    ]))
+    .unwrap();
+    catalog.store_movies(&cats, &newer, 2_000).unwrap();
+    assert_eq!(ids(catalog.latest(Section::Movies, 0, 10).unwrap()), [1, 3]);
+}
+
+#[test]
+fn latest_series_use_their_last_modification() {
+    let mut catalog = Catalog::open_in_memory().unwrap();
+    let cats = categories(json!([{"category_id": "5", "category_name": "Séries"}]));
+    let series: Vec<Series> = from_value(json!([
+        {"series_id": 10, "name": "Ancienne", "category_id": "5", "last_modified": "1600000000"},
+        {"series_id": 11, "name": "Récente", "category_id": "5", "last_modified": "1700000000"},
+        {"series_id": 12, "name": "Sans date", "category_id": "5"}
+    ]))
+    .unwrap();
+    catalog.store_series(&cats, &series, 1_000).unwrap();
+    assert_eq!(
+        ids(catalog.latest(Section::Series, 0, 10).unwrap()),
+        [11, 10]
+    );
+    assert_eq!(catalog.latest_count(Section::Series).unwrap(), 2);
+    assert_eq!(catalog.latest_count(Section::Movies).unwrap(), 0);
 }

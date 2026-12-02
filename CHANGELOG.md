@@ -4,6 +4,27 @@ Une entrée par version, la plus récente en haut. La version vient de
 `[workspace.package] version` dans `Cargo.toml` (voir `docs/DECISIONS.md`,
 « Versions »).
 
+## 0.10.0 — 2026-12-01
+
+Catégorie « Récents » aux Films et aux Séries.
+
+- **Récents** : une catégorie spéciale, après « Continuer » et « Favoris »,
+  liste les **100 derniers** films ajoutés (aux Séries : les 100 dernières
+  mises à jour), du plus récent au plus ancien. Elle suit les mêmes règles que
+  les autres listes : catégories masquées et adultes verrouillées exclues,
+  barre de progression et coche « vu » sur les affiches. Elle se range parmi
+  les catégories que l'app rouvre au lancement. Aucun appel de plus au
+  fournisseur et aucun identifiant de plus : elle se calcule à partir des
+  dates déjà présentes dans les listes de films (`added`) et de séries
+  (`last_modified`), désormais gardées dans le cache.
+- Si le fournisseur ne donne aucune date, « Récents » reste masquée au lieu
+  de s'afficher vide.
+- Mise à jour : le catalogue des films et des séries enregistré par une
+  version précédente n'a pas ces dates ; il est téléchargé de nouveau une
+  fois, au premier lancement (le cache reste lisible en attendant).
+- Cœur : migration 9 du cache (colonne `added`, index par date),
+  `Catalog::latest` / `latest_count`, `LATEST_LIMIT`.
+
 ## 0.9.11 — 2026-11-05
 
 Outils de mesure et écran « infos du flux » (lot 9 du plan de révision).

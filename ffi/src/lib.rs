@@ -920,6 +920,19 @@ impl HeyStreamCore {
         )?))
     }
 
+    /// « Récents » : les 100 derniers films (ou séries) ajoutés, paginés.
+    pub fn latest(&self, section: Section, offset: u32, limit: u32) -> Result<Vec<CatalogItem>> {
+        Ok(items(self.lock()?.latest(
+            section.into(),
+            offset as usize,
+            limit as usize,
+        )?))
+    }
+
+    pub fn latest_count(&self, section: Section) -> Result<u64> {
+        Ok(self.lock()?.latest_count(section.into())? as u64)
+    }
+
     pub fn item(&self, section: Section, id: i64) -> Result<Option<CatalogItem>> {
         Ok(self.lock()?.item(section.into(), id)?.map(Into::into))
     }

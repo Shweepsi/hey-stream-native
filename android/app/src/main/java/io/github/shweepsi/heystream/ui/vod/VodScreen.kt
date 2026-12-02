@@ -370,6 +370,7 @@ private fun categoryCount(state: VodUiState, selected: VodCategory): Long? =
 private fun VodCategory.label(): String = when (key) {
     CategoryKey.Continue -> stringResource(R.string.continue_watching)
     CategoryKey.Favorites -> stringResource(R.string.favorites)
+    CategoryKey.Latest -> stringResource(R.string.recents)
     is CategoryKey.Provider -> name.orEmpty()
 }
 
@@ -639,7 +640,7 @@ private fun EmptyMessage(key: CategoryKey, section: Section, modifier: Modifier)
             icon = Lucide.Heart,
             modifier = modifier,
         )
-        is CategoryKey.Provider -> MessageState(
+        is CategoryKey.Provider, CategoryKey.Latest -> MessageState(
             title = stringResource(R.string.category_empty),
             icon = if (series) Lucide.MonitorPlay else Lucide.Film,
             modifier = modifier,

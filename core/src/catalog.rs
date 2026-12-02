@@ -90,6 +90,9 @@ pub enum RefreshOutcome {
 /// Âge maximal du cache avant rafraîchissement automatique : 24 h.
 pub const MAX_AGE_SECS: i64 = 24 * 60 * 60;
 
+/// Taille de « Récents » : les films ou séries ajoutés en dernier.
+pub const LATEST_LIMIT: usize = 100;
+
 const MIGRATIONS: &[&str] = &[
     // 1 : catalogue
     "CREATE TABLE category (
@@ -160,6 +163,12 @@ const MIGRATIONS: &[&str] = &[
     // 8 : ordre des épisodes d'une série, pour proposer le suivant dans
     // « Continuer » à la fin d'un épisode
     crate::user_data::MIGRATION_8,
+    // 9 : date d'ajout des films et de mise à jour des séries, pour « Récents ».
+    // Absente des catalogues déjà enregistrés : films et séries repartent d'un
+    // rafraîchissement au prochain lancement (le cache reste lisible d'ici là).
+    "ALTER TABLE item ADD COLUMN added INTEGER;
+     CREATE INDEX item_by_added ON item (section, added, id);
+     DELETE FROM refresh WHERE section IN ('movies', 'series');",
 ];
 
 /// Cache du catalogue d'un abonnement.
@@ -345,6 +354,48 @@ impl Catalog {
             .optional()?)
     }
 
+    /// « Récents » : les [`LATEST_LIMIT`] films (ou séries) ajoutés ou mis à
+    /// jour en dernier, du plus récent au plus ancien ; `offset` et `limit`
+    /// découpent cette liste en pages. Les entrées sans date n'y figurent pas
+    /// (liste vide si le fournisseur n'en donne aucune). Mêmes règles de
+    /// visibilité que les listes : catégories masquées et verrouillées exclues.
+    pub fn latest(
+        &self,
+        section: Section,
+        offset: usize,
+        limit: usize,
+    ) -> Result<Vec<CatalogItem>> {
+        let mut stmt = self.conn.prepare_cached(&format!(
+            "SELECT {ITEM_COLUMNS} FROM (
+                 SELECT * FROM item i
+                 WHERE i.section = ?1 AND i.added IS NOT NULL{}
+                 ORDER BY i.added DESC, i.id DESC LIMIT {LATEST_LIMIT}
+             ) i{PROGRESS_JOIN}
+             ORDER BY i.added DESC, i.id DESC LIMIT ?2 OFFSET ?3",
+            self.visibility("i", true)
+        ))?;
+        let rows = stmt.query_map(params![section.key(), limit as i64, offset as i64], |r| {
+            row_to_item(section, r)
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Nombre d'entrées de « Récents » (au plus [`LATEST_LIMIT`]).
+    pub fn latest_count(&self, section: Section) -> Result<usize> {
+        let n: i64 = self.conn.query_row(
+            &format!(
+                "SELECT COUNT(*) FROM (
+                     SELECT 1 FROM item i
+                     WHERE i.section = ?1 AND i.added IS NOT NULL{}
+                     ORDER BY i.added DESC, i.id DESC LIMIT {LATEST_LIMIT})",
+                self.visibility("i", true)
+            ),
+            [section.key()],
+            |r| r.get(0),
+        )?;
+        Ok(n as usize)
+    }
+
     /// Recherche par nom, insensible à la casse et aux accents. Chaque mot de
     /// la requête doit apparaître dans le nom. Les catégories masquées et
     /// verrouillées sont exclues.
@@ -425,6 +476,7 @@ impl Catalog {
                     None::<String>,
                     s.is_adult,
                     raw,
+                    None::<i64>,
                 ])?;
             }
             Ok(())
@@ -458,6 +510,7 @@ impl Catalog {
                     None::<String>,
                     m.is_adult,
                     raw,
+                    timestamp(m.added),
                 ])?;
             }
             Ok(())
@@ -491,6 +544,7 @@ impl Catalog {
                     s.plot,
                     s.is_adult,
                     raw,
+                    timestamp(s.last_modified),
                 ])?;
             }
             Ok(())
@@ -704,8 +758,14 @@ const ADULT_BY_PROVIDER_FLAG: &str = "UPDATE category SET is_adult = 1
 
 const INSERT_ITEM: &str = "INSERT OR REPLACE INTO item
     (section, id, name, sort_key, search_key, sort_num, image, category_id, extension,
-     epg_channel_id, rating, plot, is_adult, raw_name)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
+     epg_channel_id, rating, plot, is_adult, raw_name, added)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)";
+
+/// Date d'ajout d'un film ou de mise à jour d'une série, si elle est plausible :
+/// les panneaux envoient parfois `0` ou un nombre négatif pour « inconnue ».
+fn timestamp(value: Option<i64>) -> Option<i64> {
+    value.filter(|t| *t > 0)
+}
 
 /// Lignes sans `raw_name` : enregistrées avant le nom affiché (migration 5),
 /// ou remises à zéro par une migration (6, 7) pour être recalculées. `name`
@@ -832,6 +892,66 @@ impl From<rusqlite::Error> for Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// « Récents » lit l'index par date : pas de parcours de toute la section.
+    #[test]
+    fn latest_reads_the_date_index() {
+        let catalog = Catalog::open_in_memory().unwrap();
+        let sql = format!(
+            "EXPLAIN QUERY PLAN SELECT i.id FROM item i
+             WHERE i.section = 'movies' AND i.added IS NOT NULL{}
+             ORDER BY i.added DESC, i.id DESC LIMIT {LATEST_LIMIT}",
+            catalog.visibility("i", true)
+        );
+        let plan: Vec<String> = catalog
+            .conn
+            .prepare(&sql)
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(3))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let plan = plan.join(" | ");
+        assert!(plan.contains("INDEX item_by_added"), "{plan}");
+        assert!(!plan.contains("TEMP B-TREE FOR ORDER BY"), "{plan}");
+    }
+
+    /// Un catalogue enregistré avant la migration 9 reste lisible, mais films et
+    /// séries sont à rafraîchir pour apprendre les dates.
+    #[test]
+    fn old_catalog_is_refreshed_once_to_learn_the_dates() {
+        let dir = std::env::temp_dir().join(format!("hs-latest-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("catalog.db");
+        {
+            let mut catalog = Catalog::open(&path).unwrap();
+            let movies: Vec<Movie> = serde_json::from_value(
+                serde_json::json!([{"stream_id": 1, "name": "A", "added": 100}]),
+            )
+            .unwrap();
+            // Une catégorie : sans elle, la réponse passe pour incomplète et la
+            // section resterait à rafraîchir.
+            let categories: Vec<Category> = serde_json::from_value(
+                serde_json::json!([{"category_id": "1", "category_name": "Films"}]),
+            )
+            .unwrap();
+            catalog.store_movies(&categories, &movies, 1_000).unwrap();
+            assert!(!catalog.needs_refresh(Section::Movies, 2_000).unwrap());
+            catalog
+                .conn
+                .execute_batch(
+                    "DROP INDEX item_by_added; ALTER TABLE item DROP COLUMN added;
+                     PRAGMA user_version = 8;",
+                )
+                .unwrap();
+        }
+        let catalog = Catalog::open(&path).unwrap();
+        assert_eq!(catalog.count(Section::Movies, None).unwrap(), 1);
+        assert!(catalog.needs_refresh(Section::Movies, 2_000).unwrap());
+        assert_eq!(catalog.latest_count(Section::Movies).unwrap(), 0);
+        drop(catalog);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn sort_key_skips_decorations() {
