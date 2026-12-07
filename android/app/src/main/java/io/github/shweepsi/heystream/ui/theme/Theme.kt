@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.LocalContentColor
@@ -17,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import io.github.shweepsi.heystream.ui.components.PressVeil
+import io.github.shweepsi.heystream.ui.components.rememberAnimationsEnabled
 
 val LocalHsColors = staticCompositionLocalOf { DarkColors }
 val LocalHsType = staticCompositionLocalOf { TvType }
@@ -66,6 +69,7 @@ fun HeyStreamTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = DarkColors
+    val animations = rememberAnimationsEnabled()
     // Téléphone : plus petit côté sous 600 dp (une tablette en a plus).
     val phone = !isTv && LocalConfiguration.current.smallestScreenWidthDp < 600
     val type = when {
@@ -98,6 +102,8 @@ fun HeyStreamTheme(
             LocalHsShapes provides GlassShapes,
             LocalContentColor provides colors.text,
             LocalTextStyle provides type.body,
+            // Appui au doigt : voile clair, à la place de l'ondulation de Material.
+            LocalIndication provides PressVeil(colors.text.copy(alpha = 0.08f), animations),
             LocalTextSelectionColors provides TextSelectionColors(
                 handleColor = colors.primary,
                 backgroundColor = colors.primary.copy(alpha = 0.35f),

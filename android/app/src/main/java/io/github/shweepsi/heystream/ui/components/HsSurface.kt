@@ -1,21 +1,20 @@
 package io.github.shweepsi.heystream.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -27,11 +26,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -42,7 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 
 /** Agrandissement au focus (docs/DESIGN.md). */
 object FocusScale {
@@ -52,6 +53,22 @@ object FocusScale {
     /** Lignes de liste pleine largeur : pas d'agrandissement (déborderait du panneau). */
     const val NONE = 1f
 }
+
+/** Dessin du focus de la télécommande sur un [HsSurface]. */
+enum class FocusStyle {
+    /** Verre éclairé : voile blanc, liseré clair, reflet en haut, halo bleu. */
+    Glass,
+
+    /** Contour clair à 2 dp autour de la forme, halo bleu (affiches, images). */
+    Ring,
+
+    /** Bouton principal : bleu plus vif, liseré clair, halo bleu intense. */
+    Primary,
+}
+
+/** Agrandissement visé : aucun sans focus, ni quand les animations sont supprimées. */
+internal fun focusScaleTarget(focused: Boolean, focusScale: Float, animations: Boolean): Float =
+    if (focused && animations) focusScale else 1f
 
 /** Ombre de l'élément focalisé. */
 private val FOCUS_SHADOW = 12.dp
@@ -65,11 +82,14 @@ const val FOCUS_ANIMATION_MS = 130
 /**
  * Élément activable à la télécommande comme au doigt (docs/DESIGN.md).
  *
- * - **Focus** (télécommande, clavier) : contour bleu de 2 dp, 2 dp autour des
- *   bords (lisible aussi sur un bouton blanc ; rien ne bouge autour), ombre
- *   douce et agrandissement [focusScale].
- * - **Sélectionné** ([selected]) : fond Surface 2, partout (TV, tablette,
- *   téléphone) ; le texte garde sa couleur.
+ * - **Fond** : [fill] s'il est donné, sinon le verre teinté de [glass]
+ *   (flou du fond fourni par [LocalHazeState]), sinon [color].
+ * - **Focus** (télécommande, clavier) : selon [focusStyle] (verre éclairé,
+ *   contour ou bouton principal), halo bleu et agrandissement [focusScale]
+ *   (aucun si les animations sont supprimées).
+ * - **Sélectionné** ([selected]) : fond Surface 2 et filet clair, partout (TV,
+ *   tablette, téléphone) ; le texte garde sa couleur.
+ * - **Appui au doigt** : le voile de `LocalIndication` ([PressVeil]).
  *
  * La couleur du contenu est fournie par `LocalContentColor`.
  */
@@ -81,7 +101,7 @@ fun HsSurface(
     selected: Boolean = false,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(Hs.dimens.radius),
+    shape: Shape = Hs.shapes.row,
     color: Color = Color.Transparent,
     contentColor: Color = Hs.colors.text,
     focusScale: Float = FocusScale.DEFAULT,
@@ -90,47 +110,76 @@ fun HsSurface(
     role: Role = Role.Button,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
+    glass: Color? = null,
+    fill: Brush? = null,
+    focusStyle: FocusStyle = FocusStyle.Glass,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     // État de focus lu directement (pas par les interactions) : un focus
     // demandé dès l'ouverture de l'écran arrive avant que ses écouteurs ne
-    // soient prêts, et son contour manquerait.
+    // soient prêts, et son dessin manquerait.
     var focused by remember { mutableStateOf(false) }
     val isTv = Hs.isTv
     val colors = Hs.colors
+    val hazeState = LocalHazeState.current
+    val indication = LocalIndication.current
     val scale by animateFloatAsState(
-        targetValue = if (focused) focusScale else 1f,
+        targetValue = focusScaleTarget(focused, focusScale, rememberAnimationsEnabled()),
         animationSpec = tween(FOCUS_ANIMATION_MS, easing = EaseOut),
         label = "focusScale",
     )
-    val border by animateColorAsState(
-        targetValue = if (focused) HsColors.Focus else Color.Transparent,
+    // Force du dessin de focus (0 à 1), lue au dessin seulement.
+    val focusAmount = animateFloatAsState(
+        targetValue = if (focused) 1f else 0f,
         animationSpec = tween(FOCUS_ANIMATION_MS, easing = EaseOut),
-        label = "focusBorder",
+        label = "focusAmount",
     )
-    val background = if (selected) colors.surface2 else color
+    val hasBackground = selected || fill != null || glass != null || color.alpha > 0f
+    val background = when {
+        selected -> Modifier
+            .background(colors.surface2)
+            .border(1.dp, SelectedEdge, shape)
+        fill != null -> Modifier.background(fill)
+        glass != null -> Modifier.glass(shape, hazeState, colors, glass)
+        else -> Modifier.background(color)
+    }
+    val (glowStrength, glowRadius) = when (focusStyle) {
+        FocusStyle.Glass -> 0.60f to 30.dp
+        FocusStyle.Ring -> 0.75f to 28.dp
+        FocusStyle.Primary -> 0.90f to 30.dp
+    }
+    val ringWidth = Hs.dimens.focusBorder
     Box(
         modifier = modifier
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                // Ombre douce sous l'élément focalisé et agrandi, s'il a un fond :
+                // Ombre douce sous le verre focalisé et agrandi, s'il a un fond :
                 // sous un fond transparent, l'ombre dessinerait une tache grise.
-                if (focused && focusScale > 1f && background.alpha > 0f) {
+                if (focused && focusStyle == FocusStyle.Glass && focusScale > 1f && hasBackground) {
                     this.shape = shape
                     shadowElevation = FOCUS_SHADOW.toPx()
                 }
             }
-            .focusRing(border, shape, Hs.dimens.focusBorder)
+            // Halo hors de la découpe : il déborde autour de la forme.
+            .focusGlow({ focusAmount.value * glowStrength }, shape, colors.primary, glowRadius)
+            .then(
+                if (focusStyle == FocusStyle.Ring) {
+                    Modifier.focusRing({ focusAmount.value }, colors.focusEdge, shape, ringWidth)
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
-            .background(background)
+            .then(background)
+            .focusOverlay(focusStyle, { focusAmount.value }, shape, colors.focusEdge)
             .semantics { this.selected = selected }
             .onFocusChanged { focused = it.isFocused }
             .combinedClickable(
                 interactionSource = interaction,
-                indication = if (isTv) null else ripple(),
+                indication = if (isTv) null else indication,
                 enabled = enabled,
                 role = role,
                 onClickLabel = onClickLabel,
@@ -158,18 +207,71 @@ val LocalSurfaceFocused = compositionLocalOf { false }
 fun Modifier.marqueeWhen(active: Boolean): Modifier =
     if (active) basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_000, repeatDelayMillis = 1_500) else this
 
+/**
+ * Focus dessiné dans la forme, d'opacité [amount] : sous le contenu, l'aplat
+ * du bouton principal ; par-dessus, le voile, le liseré et le reflet du verre.
+ */
+private fun Modifier.focusOverlay(style: FocusStyle, amount: () -> Float, shape: Shape, edge: Color): Modifier =
+    drawWithContent {
+        val alpha = amount()
+        if (alpha > 0f && style == FocusStyle.Primary) {
+            drawOutline(shape.createOutline(size, layoutDirection, this), PrimaryFocusFill, alpha = alpha)
+        }
+        drawContent()
+        if (alpha <= 0f) return@drawWithContent
+        when (style) {
+            FocusStyle.Glass -> {
+                drawRect(FocusVeil, alpha = alpha)
+                insetStroke(shape, SolidColor(edge), FOCUS_EDGE.toPx(), alpha)
+                insetStroke(shape, FocusHighlight, 1.dp.toPx(), alpha)
+            }
+            FocusStyle.Primary -> insetStroke(shape, SolidColor(PrimaryFocusEdge), FOCUS_EDGE.toPx(), alpha)
+            FocusStyle.Ring -> Unit
+        }
+    }
+
+/** Trait de [width] tracé dans la forme, contre ses bords. */
+private fun DrawScope.insetStroke(shape: Shape, brush: Brush, width: Float, alpha: Float) {
+    val outline = shape.createOutline(Size(size.width - width, size.height - width), layoutDirection, this)
+    translate(width / 2, width / 2) {
+        drawOutline(outline, brush, alpha = alpha, style = Stroke(width))
+    }
+}
+
 /** Contour de focus tracé à [FOCUS_RING_GAP] autour de la forme, hors de ses bords. */
-private fun Modifier.focusRing(color: Color, shape: Shape, width: Dp): Modifier = drawWithContent {
+private fun Modifier.focusRing(amount: () -> Float, color: Color, shape: Shape, width: Dp): Modifier = drawWithContent {
     drawContent()
-    if (color.alpha > 0f) {
+    val alpha = amount()
+    if (alpha > 0f) {
         val inset = FOCUS_RING_GAP.toPx() + width.toPx() / 2
         val size = Size(size.width + inset * 2, size.height + inset * 2)
         val outline = shape.createOutline(size, layoutDirection, this)
         translate(-inset, -inset) {
-            drawOutline(outline, color, style = Stroke(width.toPx()))
+            drawOutline(outline, color, alpha = alpha, style = Stroke(width.toPx()))
         }
     }
 }
 
 /** Écart entre la forme et son contour de focus. */
 private val FOCUS_RING_GAP = 2.dp
+
+/** Liseré intérieur du focus. */
+private val FOCUS_EDGE = 2.dp
+
+/** Filet de l'élément sélectionné. */
+private val SelectedEdge = Color.White.copy(alpha = 0.18f)
+
+/** Voile du verre focalisé. */
+private val FocusVeil = Color.White.copy(alpha = 0.20f)
+
+/** Reflet du bord haut du verre focalisé. */
+private val FocusHighlight = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.80f),
+    0.3f to Color.White.copy(alpha = 0f),
+)
+
+/** Bouton principal focalisé : bleu plus vif que son repos. */
+private val PrimaryFocusFill = Brush.verticalGradient(listOf(Color(0xFF3D86EA), Color(0xFF2A6AD4)))
+
+/** Liseré intérieur du bouton principal focalisé. */
+private val PrimaryFocusEdge = Color(0xFFDBEAFF)
