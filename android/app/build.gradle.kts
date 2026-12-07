@@ -276,6 +276,7 @@ dependencies {
     implementation(libs.media3.ffmpeg)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
+    implementation(libs.haze)
     // Version Android de JNA (libjnidispatch.so), utilisée par les liaisons UniFFI.
     implementation(libs.jna) { artifact { type = "aar" } }
     implementation(libs.kotlinx.coroutines.android)

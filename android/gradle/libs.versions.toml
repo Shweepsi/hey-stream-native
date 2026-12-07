@@ -13,6 +13,8 @@ work = "2.12.0"
 media3 = "1.9.4"
 media3-ffmpeg = "1.9.0+1"
 coil = "3.6.3"
+# Flou du verre dépoli (habillage verre).
+haze = "1.7.1"
 jna = "5.19.1"
 coroutines = "1.11.0"
 # Rapports de plantage (GlitchTip, compatible Sentry) : cœur Android seul, sans NDK.
@@ -55,6 +57,7 @@ media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 media3-ffmpeg = { module = "org.jellyfin.media3:media3-ffmpeg-decoder", version.ref = "media3-ffmpeg" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
