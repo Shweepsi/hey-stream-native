@@ -10,7 +10,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -22,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 val LocalHsColors = staticCompositionLocalOf { DarkColors }
 val LocalHsType = staticCompositionLocalOf { TvType }
 val LocalHsDimens = staticCompositionLocalOf { TvDimens }
+val LocalHsShapes = staticCompositionLocalOf { GlassShapes }
 
 /** Jetons du design (docs/DESIGN.md), lus dans les composables. */
 object Hs {
@@ -36,6 +36,10 @@ object Hs {
     val dimens: HsDimens
         @Composable @ReadOnlyComposable
         get() = LocalHsDimens.current
+
+    val shapes: HsShapes
+        @Composable @ReadOnlyComposable
+        get() = LocalHsShapes.current
 
     /** Télécommande d'abord : TV (Android TV, Google TV). */
     val isTv: Boolean
@@ -74,43 +78,29 @@ fun HeyStreamTheme(
         phone -> PhoneDimens
         else -> TouchDimens
     }
-    val scheme = if (colors.isDark) {
-        darkColorScheme(
-            primary = colors.text,
-            onPrimary = colors.background,
-            background = colors.background,
-            onBackground = colors.text,
-            surface = colors.surface,
-            onSurface = colors.text,
-            surfaceVariant = colors.surface2,
-            onSurfaceVariant = colors.textSecondary,
-            surfaceContainerHigh = colors.surface,
-            outline = colors.separator,
-        )
-    } else {
-        lightColorScheme(
-            primary = colors.text,
-            onPrimary = colors.background,
-            background = colors.background,
-            onBackground = colors.text,
-            surface = colors.surface,
-            onSurface = colors.text,
-            surfaceVariant = colors.surface2,
-            onSurfaceVariant = colors.textSecondary,
-            surfaceContainerHigh = colors.surface,
-            outline = colors.separator,
-        )
-    }
+    val scheme = darkColorScheme(
+        primary = colors.text,
+        onPrimary = colors.background,
+        background = colors.background,
+        onBackground = colors.text,
+        surface = colors.surface,
+        onSurface = colors.text,
+        surfaceVariant = colors.surface2,
+        onSurfaceVariant = colors.textSecondary,
+        surfaceContainerHigh = colors.surface,
+        outline = colors.separator,
+    )
     MaterialTheme(colorScheme = scheme, typography = type.toMaterial()) {
         CompositionLocalProvider(
             LocalHsColors provides colors,
             LocalHsType provides type,
             LocalHsDimens provides dimens,
+            LocalHsShapes provides GlassShapes,
             LocalContentColor provides colors.text,
             LocalTextStyle provides type.body,
             LocalTextSelectionColors provides TextSelectionColors(
-                handleColor = HsColors.Blue,
-                backgroundColor = HsColors.Blue.copy(alpha = 0.35f),
+                handleColor = colors.primary,
+                backgroundColor = colors.primary.copy(alpha = 0.35f),
             ),
             content = content,
         )

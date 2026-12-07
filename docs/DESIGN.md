@@ -5,6 +5,13 @@ https://claude.ai/artifact/HA1iuddTLtgRvpm6cakDqY (privées).
 Ne pas s'en écarter sans nouvelle décision. En cas de désaccord, `SPEC_V1.md`
 décide du contenu des écrans, ce document de leur apparence.
 
+## Habillage verre (branche d’essai)
+
+Spec : `docs/superpowers/specs/2026-12-07-habillage-verre-design.md`. Sur la
+branche `feat/habillage-verre`, elle remplace « Couleurs », « Formes et
+icônes » et « Focus et sélection » ci-dessous. Hors de cette branche, rien ne
+change.
+
 ## Principes
 
 - **Moderne et sobre** (esprit Tesla, ChatGPT, Claude) : gris, blanc, noir.

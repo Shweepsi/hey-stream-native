@@ -4,6 +4,14 @@ Une entrée par version, la plus récente en haut. La version vient de
 `[workspace.package] version` dans `Cargo.toml` (voir `docs/DECISIONS.md`,
 « Versions »).
 
+## 0.11.0 — 2026-12-07
+
+Habillage verre : l’app prend l’apparence de HeyWatchlist. Branche d’essai.
+
+- **Jetons** : nouvelles couleurs (fond `#0C0C0F`, verre, bleu d’accent), formes
+  à grands rayons (`Hs.shapes`), thème toujours sombre ; les captures des
+  tests Roborazzi sont publiées en artefact de la CI.
+
 ## 0.10.0 — 2026-12-01
 
 Catégorie « Récents » aux Films et aux Séries.

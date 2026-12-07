@@ -434,3 +434,13 @@ signal de légitimité le plus fort, notamment pour l'examen Google Play.
   bibliothèques Android générée par AboutLibraries à la compilation, liste
   des crates Rust par `cargo about` (`scripts/third_party_licenses.sh`,
   vérifiée par la CI). Lien vers les sources du décodeur FFmpeg (GPL).
+
+## Habillage verre (2026-12-07)
+
+- **Voie B**, choix du propriétaire : l’app prend l’apparence de HeyWatchlist
+  (verre, grands rayons, bleu d’accent), détail dans
+  `docs/superpowers/specs/2026-12-07-habillage-verre-design.md`.
+- La contrainte de performance de `DESIGN.md` (« pas de flou ») est **levée
+  pour cette branche seulement**.
+- **Fusion dans `main` non décidée** : essai à valider sur les appareils
+  avant toute décision.

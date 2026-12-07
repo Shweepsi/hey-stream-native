@@ -48,7 +48,7 @@ jobs:
       # Tests JVM (Robolectric) : logique et composition de chaque écran.
       - name: Tests et Android Lint
         working-directory: android
-        run: ./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug
+        run: ./gradlew --console=plain :app:testDebugUnitTest -Proborazzi.test.record=true :app:lintDebug
       - name: APK (release, clé de test)
         working-directory: android
         # Clé des rapports de plantage (vide pour une PR venue d'un fork).
@@ -81,6 +81,15 @@ jobs:
           if-no-files-found: error
           # Les APK publiés vivent dans les releases ; ceux de la CI ne servent
           # qu’à tester une PR, puis s’effacent seuls.
+          retention-days: 7
+      # Captures des tests Roborazzi (écrans en verre), à regarder depuis la PR.
+      - name: Captures d'écran (Roborazzi)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-${{ github.sha }}
+          path: android/app/build/outputs/roborazzi/
+          if-no-files-found: error
           retention-days: 7
       # En dernier, et même si une étape d'avant échoue : un avertissement
       # clippy ne masque ni les tests ni l'APK, et inversement (pas si les
