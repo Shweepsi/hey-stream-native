@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -103,6 +102,7 @@ import io.github.shweepsi.heystream.ui.components.HsIconButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.PanelLabel
 import io.github.shweepsi.heystream.ui.components.ProgressRail
+import io.github.shweepsi.heystream.ui.components.chrome
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.message
 import io.github.shweepsi.heystream.ui.theme.HeyStreamTheme
@@ -373,8 +373,7 @@ fun PlayerContent(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = Hs.dimens.screenVertical)
-                        .clip(RoundedCornerShape(Hs.dimens.radius))
-                        .background(HsColors.MediaScrim)
+                        .chrome(Hs.shapes.pill, Hs.colors)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
@@ -514,8 +513,7 @@ private fun BoxScope.SeekPill(offsetMs: Long?) {
                     scaleX = bump.value
                     scaleY = bump.value
                 }
-                .clip(RoundedCornerShape(Hs.dimens.radius))
-                .background(HsColors.MediaScrim)
+                .chrome(Hs.shapes.pill, Hs.colors)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }
@@ -543,8 +541,7 @@ private fun BoxScope.LevelIndicator(kind: LevelKind?, level: Float) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .clip(RoundedCornerShape(Hs.dimens.radius))
-                .background(HsColors.MediaScrim)
+                .chrome(Hs.shapes.pill, Hs.colors)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Icon(
@@ -956,7 +953,7 @@ private fun TrackMenuPanel(
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
             .fillMaxHeight()
-            .background(Hs.colors.surface)
+            .chrome(Hs.shapes.card, Hs.colors)
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
             .width(if (dimens.isTv) 300.dp else 340.dp)
             .padding(vertical = dimens.screenVertical, horizontal = dimens.gap),
@@ -1028,8 +1025,7 @@ private fun NextEpisodeCard(next: NextEpisodeUi, onPlayNow: () -> Unit, onCancel
     Column(
         modifier
             .widthIn(max = if (dimens.isTv) 380.dp else 420.dp)
-            .clip(RoundedCornerShape(dimens.radius))
-            .background(Hs.colors.surface)
+            .chrome(Hs.shapes.card, Hs.colors)
             .padding(dimens.gapLarge),
         verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 6.dp else 8.dp),
     ) {
@@ -1075,8 +1071,7 @@ private fun FailureCard(message: String?, onRetry: () -> Unit, onBack: () -> Uni
         modifier
             .padding(dimens.gapLarge)
             .widthIn(max = 440.dp)
-            .clip(RoundedCornerShape(dimens.radius))
-            .background(Hs.colors.surface)
+            .chrome(Hs.shapes.card, Hs.colors)
             .padding(dimens.gapLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),

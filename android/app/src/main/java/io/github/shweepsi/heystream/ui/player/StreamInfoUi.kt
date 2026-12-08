@@ -1,12 +1,10 @@
 package io.github.shweepsi.heystream.ui.player
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.player.Hdr
 import io.github.shweepsi.heystream.player.StreamInfo
+import io.github.shweepsi.heystream.ui.components.chrome
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.HsColors
@@ -50,7 +49,7 @@ fun StreamInfoPanel(info: StreamInfo, modifier: Modifier = Modifier) {
     Column(
         modifier
             .widthIn(max = if (Hs.isTv) 420.dp else 460.dp)
-            .background(HsColors.MediaScrim, RoundedCornerShape(Hs.dimens.radius))
+            .chrome(Hs.shapes.card, Hs.colors)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
