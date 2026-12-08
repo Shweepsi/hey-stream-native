@@ -93,6 +93,29 @@ système). `FocusStyle.Glass` par défaut, `Ring` pour les affiches (images),
 
 Contraste du texte ≥ 4,5:1 sur son fond ; indicateur d’état ≥ 3:1.
 
+### Densité (2026-12-08)
+
+Le propriétaire a trouvé l’habillage trop peu dense (trop de place perdue).
+Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens.kt`) :
+
+- **Lignes** : catégorie 30 dp sur TV (34 avant ; tablette 48 et téléphone
+  40 inchangés), chaîne 44 dp sur TV et téléphone (50 et 48 avant ; tablette
+  48 inchangée).
+- **Grille des Films et Séries** : **7 colonnes sur TV** et 6 au téléphone
+  (6 et 5 avant), largeur minimale de 108 dp sur tablette (120 avant) ; écart
+  vertical de 12 dp (TV, téléphone) et 14 dp (tablette), 24 avant ; 6 dp entre
+  une affiche et son titre (8 ou 10 avant), titre toujours sur deux lignes.
+  En-tête sur une ligne : nom de la catégorie en `title` et, à droite, le
+  nombre de titres. Marge intérieure du panneau des catégories : 10 dp (16 avant).
+- **Fiche film** (TV, tablette) : affiche de 300 dp de large (2:3) ; la carte
+  de verre a la hauteur de l’affiche (titre, infos et résumé en haut, reprise
+  et boutons en bas) ; **résumé de 6 lignes au plus** (4 au téléphone). Écran
+  trop bas : l’affiche se réduit, la carte suit. La fiche série ne change pas.
+
+Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
+film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »
+comme dans les sections plus bas, qui décrivent `main`.
+
 ### Écarts connus
 
 - Le bas de la grille s’efface vers le transparent (masque d’opacité), sans

@@ -39,6 +39,10 @@ vu sur un appareil, seulement sur les captures de la CI.
 - **Bas de la grille des Films et Séries** : les affiches s’effacent vers le
   transparent, sans rectangle sombre, et la dernière rangée remonte au-dessus
   du fondu.
+- **Densité** : lignes du Direct et des catégories plus basses, grille des
+  Films et Séries plus serrée (7 colonnes sur TV, 6 au téléphone, en-tête sur
+  une ligne) et fiche film à grande affiche, carte de verre à sa hauteur et
+  résumé de 6 lignes sur TV et tablette (`docs/DESIGN.md`, « Densité »).
 
 ## 0.10.0 — 2026-12-01
 
