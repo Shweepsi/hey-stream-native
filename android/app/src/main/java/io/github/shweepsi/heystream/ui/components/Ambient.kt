@@ -153,8 +153,9 @@ private suspend fun loadAmbient(context: PlatformContext, url: String): ImageBit
  * Fond d'ambiance : les halos ([AuroraBackground]), et par-dessus l'affiche
  * [imageUrl] réduite, floutée et assombrie ([ambientBitmap]), étirée plein
  * cadre, en fondu de 300 ms (aucun sans animations). Image absente du cache
- * ou illisible : les halos seuls. Un voile du fond la recouvre, de [dimTop] en
- * haut à [dimBottom] en bas. Décoratif : rien pour le lecteur d'écran.
+ * ou illisible : les halos seuls, sans voile. L'image est recouverte d'un voile
+ * du fond, de [dimTop] en haut à [dimBottom] en bas, qui se fond avec elle.
+ * Décoratif : rien pour le lecteur d'écran.
  */
 @Composable
 fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier: Modifier = Modifier) {
@@ -176,15 +177,18 @@ fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier
             modifier = Modifier.matchParentSize(),
             label = "ambient",
         ) { bitmap ->
+            // Le voile va avec l'image et se fond avec elle : sans image, les halos restent entiers.
             if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                Box(Modifier.fillMaxSize()) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(Modifier.matchParentSize().background(veil))
+                }
             }
         }
-        Box(Modifier.matchParentSize().background(veil))
     }
 }
