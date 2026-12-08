@@ -1,10 +1,10 @@
 package io.github.shweepsi.heystream.ui.detail
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,12 +43,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.Formats
+import io.github.shweepsi.heystream.ui.components.AMBIENT_DETAIL_BOTTOM
+import io.github.shweepsi.heystream.ui.components.AMBIENT_DETAIL_TOP
+import io.github.shweepsi.heystream.ui.components.AmbientBackdrop
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsIconButton
 import io.github.shweepsi.heystream.ui.components.HsTopBar
 import io.github.shweepsi.heystream.ui.components.ProgressRail
 import io.github.shweepsi.heystream.ui.components.RemoteImage
+import io.github.shweepsi.heystream.ui.components.imageEdge
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
@@ -63,34 +68,43 @@ internal object DetailLayout {
     val tvHorizontal = 48.dp
     val tvVertical = 36.dp
     val tvGap = 36.dp
+
+    /** Marge intérieure d'une carte de verre : TV, doigt. */
+    val tvCardPadding = 28.dp
+    val touchCardPadding = 20.dp
 }
 
+/** Marge intérieure des cartes de verre d'une fiche. */
+internal val detailCardPadding: Dp
+    @Composable get() = if (Hs.isTv) DetailLayout.tvCardPadding else DetailLayout.touchCardPadding
+
 /**
- * Cadre d'une fiche : barre du haut au doigt (retour, section), rien sur
- * TV (la touche Retour suffit). Le contenu évite les barres système.
+ * Cadre d'une fiche : l'affiche du titre ([imageUrl]) floutée en fond
+ * d'ambiance, source du flou des cartes de verre ; barre du haut au doigt
+ * (retour, section), rien sur TV (la touche Retour suffit). Le contenu évite
+ * les barres système.
  */
 @Composable
-internal fun DetailFrame(sectionTitle: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background),
-    ) {
-        if (!Hs.isTv) HsTopBar(title = sectionTitle, onBack = onBack)
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-        ) {
-            content()
+internal fun DetailFrame(imageUrl: String?, sectionTitle: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    AppBackdrop(decor = { AmbientBackdrop(imageUrl, AMBIENT_DETAIL_TOP, AMBIENT_DETAIL_BOTTOM) }) {
+        Column(Modifier.fillMaxSize()) {
+            if (!Hs.isTv) HsTopBar(title = sectionTitle, onBack = onBack)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+            ) {
+                content()
+            }
         }
     }
 }
 
 /**
- * Affiche à gauche, contenu défilant à droite. L'affiche se réduit sur un
- * écran bas (téléphone en paysage) pour rester entière.
+ * Affiche à gauche (coins de l'affiche, filet du verre), contenu défilant à
+ * droite. L'affiche se réduit sur un écran bas (téléphone en paysage) pour
+ * rester entière.
  */
 @Composable
 internal fun PosterLayout(
@@ -102,6 +116,8 @@ internal fun PosterLayout(
     val horizontal = if (dimens.isTv) DetailLayout.tvHorizontal else dimens.screenHorizontal
     val vertical = if (dimens.isTv) DetailLayout.tvVertical else dimens.screenVertical
     val gap = if (dimens.isTv) DetailLayout.tvGap else dimens.gapLarge
+    val posterShape = Hs.shapes.poster
+    val posterEdge = Hs.colors.glassBorder
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val byHeight: Dp = (maxHeight - vertical * 2) * (2f / 3f)
         val posterWidth = min(dimens.detailPosterWidth, byHeight).coerceAtLeast(96.dp)
@@ -119,7 +135,8 @@ internal fun PosterLayout(
                     .padding(vertical = vertical)
                     .width(posterWidth)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(dimens.radius)),
+                    .clip(posterShape)
+                    .imageEdge(posterShape, posterEdge),
             )
             body(
                 Modifier
@@ -130,6 +147,23 @@ internal fun PosterLayout(
                 compact,
             )
         }
+    }
+}
+
+/**
+ * Carte de verre d'une fiche, sur toute la largeur de la colonne : elle
+ * floute l'ambiance derrière elle. [spacing] sépare ses blocs.
+ */
+@Composable
+internal fun DetailCard(spacing: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    GlassSurface(modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(detailCardPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
     }
 }
 
@@ -230,12 +264,12 @@ internal fun ProgressBlock(progress: WatchProgress, modifier: Modifier = Modifie
     }
 }
 
-/** Favori : cœur au trait rouge quand le titre est dans les favoris. */
+/** Favori : cœur plein, couleur principale, quand le titre est dans les favoris ; sinon cœur au trait. */
 @Composable
 internal fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     HsIconButton(
-        icon = Lucide.Heart,
-        tint = if (favorite) HsColors.Favorite else null,
+        icon = if (favorite) Lucide.HeartFilled else Lucide.Heart,
+        tint = if (favorite) Hs.colors.primary else null,
         label = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
         onClick = onClick,
         modifier = modifier,

@@ -60,7 +60,7 @@ fun MovieDetailContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    DetailFrame(sectionTitle = stringResource(R.string.detail_movies), onBack = onBack) {
+    DetailFrame(imageUrl = state.movie?.header?.image, sectionTitle = stringResource(R.string.detail_movies), onBack = onBack) {
         val movie = state.movie
         when {
             movie != null -> MovieBody(movie, onPlay, onToggleFavorite, onToggleWatched)
@@ -87,33 +87,35 @@ private fun MovieBody(
             modifier
                 .verticalScroll(rememberScrollState())
                 .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 18.dp else if (compact) 14.dp else 20.dp),
         ) {
-            DetailHeaderBlock(movie.header, compact = compact)
-            val progress = movie.progress
-            if (progress != null) ProgressBlock(progress)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(dimens.gap),
-                verticalArrangement = Arrangement.spacedBy(dimens.gap),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = if (dimens.isTv) 6.dp else if (compact) 0.dp else 4.dp),
-            ) {
-                HsButton(
-                    text = stringResource(if (progress != null) R.string.resume else R.string.play),
-                    onClick = { onPlay(false) },
-                    icon = Lucide.Play,
-                    style = ButtonStyle.Primary,
-                    modifier = Modifier.focusRequester(first),
-                )
-                if (progress != null) {
+            // Titre, infos, reprise et boutons dans une carte de verre.
+            DetailCard(spacing = if (dimens.isTv) 18.dp else if (compact) 14.dp else 20.dp) {
+                DetailHeaderBlock(movie.header, compact = compact)
+                val progress = movie.progress
+                if (progress != null) ProgressBlock(progress)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(dimens.gap),
+                    verticalArrangement = Arrangement.spacedBy(dimens.gap),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = if (dimens.isTv) 6.dp else if (compact) 0.dp else 4.dp),
+                ) {
                     HsButton(
-                        text = stringResource(R.string.from_start),
-                        onClick = { onPlay(true) },
-                        icon = Lucide.RotateCcw,
+                        text = stringResource(if (progress != null) R.string.resume else R.string.play),
+                        onClick = { onPlay(false) },
+                        icon = Lucide.Play,
+                        style = ButtonStyle.Primary,
+                        modifier = Modifier.focusRequester(first),
                     )
+                    if (progress != null) {
+                        HsButton(
+                            text = stringResource(R.string.from_start),
+                            onClick = { onPlay(true) },
+                            icon = Lucide.RotateCcw,
+                        )
+                    }
+                    FavoriteButton(movie.favorite, onToggleFavorite)
+                    WatchedButton(movie.watched, onToggleWatched, compact = compact)
                 }
-                FavoriteButton(movie.favorite, onToggleFavorite)
-                WatchedButton(movie.watched, onToggleWatched, compact = compact)
             }
         }
     }
