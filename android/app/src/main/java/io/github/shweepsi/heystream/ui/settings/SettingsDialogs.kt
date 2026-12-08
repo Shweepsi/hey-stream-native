@@ -1,7 +1,6 @@
 package io.github.shweepsi.heystream.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,8 +41,8 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.HsButton
+import io.github.shweepsi.heystream.ui.components.field
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -146,7 +145,7 @@ fun LicensePanel(title: String, subtitle: String, text: String?, onDismiss: () -
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .border(dimens.focusBorder, if (focused) HsColors.Focus else Hs.colors.separator, shape)
+                .field(focused, shape, Hs.colors)
                 .onFocusChanged { focused = it.isFocused }
                 .focusRequester(textFocus)
                 .onKeyEvent { event ->
