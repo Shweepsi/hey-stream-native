@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Halo flou de [color] derrière l'élément, épousant [shape], qui déborde de
- * [radius] autour de ses bords ; son opacité est [alpha], lue au dessin
+ * Halo flou de [color] autour de l'élément, épousant [shape], qui déborde de
+ * [radius] hors de ses bords ; rien n'est dessiné dans la forme (flou
+ * `OUTER`) : un élément transparent ne se teinte pas. Son opacité est [alpha], lue au dessin
  * seulement (un halo animé ne recompose rien). Flou par `BlurMaskFilter` :
  * marche sous Android 11, où `RenderEffect` et `Modifier.blur` n'ont pas
  * d'effet. À placer avant `clip`, sinon le halo est coupé.
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
 fun Modifier.focusGlow(alpha: () -> Float, shape: Shape, color: Color, radius: Dp = 30.dp): Modifier = drawWithCache {
     val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }.asAndroidPath()
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.OUTER)
     }
     onDrawBehind {
         val strength = alpha().coerceIn(0f, 1f)

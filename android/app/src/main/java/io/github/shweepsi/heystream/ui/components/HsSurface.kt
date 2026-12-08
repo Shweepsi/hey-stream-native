@@ -209,19 +209,25 @@ fun Modifier.marqueeWhen(active: Boolean): Modifier =
 
 /**
  * Focus dessiné dans la forme, d'opacité [amount] : sous le contenu, l'aplat
- * du bouton principal ; par-dessus, le voile, le liseré et le reflet du verre.
+ * du bouton principal ou le voile du verre ; par-dessus, le liseré et le
+ * reflet.
  */
 private fun Modifier.focusOverlay(style: FocusStyle, amount: () -> Float, shape: Shape, edge: Color): Modifier =
     drawWithContent {
         val alpha = amount()
-        if (alpha > 0f && style == FocusStyle.Primary) {
-            drawOutline(shape.createOutline(size, layoutDirection, this), PrimaryFocusFill, alpha = alpha)
+        if (alpha > 0f) {
+            when (style) {
+                FocusStyle.Primary ->
+                    drawOutline(shape.createOutline(size, layoutDirection, this), PrimaryFocusFill, alpha = alpha)
+                // Le verre s'éclaircit, pas ce qui est posé dessus (logo, icône).
+                FocusStyle.Glass -> drawRect(FocusVeil, alpha = alpha)
+                FocusStyle.Ring -> Unit
+            }
         }
         drawContent()
         if (alpha <= 0f) return@drawWithContent
         when (style) {
             FocusStyle.Glass -> {
-                drawRect(FocusVeil, alpha = alpha)
                 insetStroke(shape, SolidColor(edge), FOCUS_EDGE.toPx(), alpha)
                 insetStroke(shape, FocusHighlight, 1.dp.toPx(), alpha)
             }
