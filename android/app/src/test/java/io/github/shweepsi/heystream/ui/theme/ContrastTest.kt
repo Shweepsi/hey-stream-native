@@ -1,6 +1,9 @@
 package io.github.shweepsi.heystream.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import io.github.shweepsi.heystream.ui.components.WALL_DIM_CENTER
+import io.github.shweepsi.heystream.ui.components.WALL_DIM_EDGE
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,4 +24,15 @@ class ContrastTest {
         assertTrue(contrast(c.error, c.background) >= 4.5)
     }
     @Test fun focusEdgeStandsOut() = assertTrue(contrast(c.focusEdge, c.background) >= 3.0)
+
+    // La pire affiche du mur est blanche.
+    @Test fun tilesStayReadableOnAWhiteWall() {
+        val wall = c.background.copy(alpha = WALL_DIM_CENTER).compositeOver(Color.White)
+        val tile = c.chromeFill.compositeOver(wall)
+        assertTrue(contrast(c.text, tile) >= 4.5); assertTrue(contrast(c.textSecondary, tile) >= 4.5)
+    }
+    @Test fun theClockStaysReadableAtTheTopOfAWhiteWall() {
+        val top = c.background.copy(alpha = WALL_DIM_EDGE).compositeOver(Color.White)
+        assertTrue(contrast(c.text, top) >= 4.5); assertTrue(contrast(c.textSecondary, top) >= 4.5)
+    }
 }

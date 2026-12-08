@@ -36,14 +36,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.appGraph
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
+import io.github.shweepsi.heystream.ui.components.AuroraBackground
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.Clock
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.Logo
+import io.github.shweepsi.heystream.ui.components.PosterWall
+import io.github.shweepsi.heystream.ui.components.WallVeil
 import io.github.shweepsi.heystream.ui.components.rememberNow
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 
 /** Élément de l'accueil qui reprend le focus au retour. */
@@ -58,9 +61,10 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val session = appGraph().session
-    val viewModel = viewModel { HomeViewModel(session) }
+    val graph = appGraph()
+    val viewModel = viewModel { HomeViewModel(graph.session, graph.wall) }
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
+    val wall by viewModel.posters.collectAsStateWithLifecycle()
     // Au retour, le focus revient sur ce qui a été ouvert.
     var opened by rememberSaveable { mutableStateOf(HomeTarget.Live) }
     HomeContent(
@@ -71,6 +75,7 @@ fun HomeScreen(
         onOpenSearch = { opened = HomeTarget.Search; onOpenSearch() },
         onOpenSettings = { opened = HomeTarget.Settings; onOpenSettings() },
         focusOn = opened,
+        wall = wall,
     )
 }
 
@@ -83,65 +88,81 @@ fun HomeContent(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     focusOn: HomeTarget = HomeTarget.Live,
+    wall: List<String> = emptyList(),
 ) {
     val dimens = Hs.dimens
     val focus = remember { HomeTarget.entries.associateWith { FocusRequester() } }
     LaunchedEffect(Unit) { runCatching { focus.getValue(focusOn).requestFocus() } }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background)
-            .padding(
-                start = dimens.screenHorizontal * 1.6f,
-                end = dimens.screenHorizontal * 1.6f,
-                top = dimens.screenVertical * 1.25f,
-                bottom = dimens.screenVertical * 1.5f,
-            ),
-        verticalArrangement = Arrangement.spacedBy(dimens.gapLarge * 1.5f),
+    // Fond : halos, mur d'affiches et voile, floutés sous les tuiles de verre.
+    AppBackdrop(
+        decor = {
+            AuroraBackground(Modifier.matchParentSize())
+            PosterWall(wall, Modifier.matchParentSize())
+            WallVeil(Modifier.matchParentSize())
+        },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Logo(size = if (dimens.isTv) 30.dp else 32.dp)
-            Spacer(Modifier.weight(1f))
-            Clock()
-        }
-        // Tablette : tuiles au plus en 16:9, bloc centré dans la hauteur (sur
-        // une tablette 3:2, des tuiles pleine hauteur laissaient un grand vide).
-        // TV et téléphone en paysage : la hauteur disponible est déjà plus basse.
-        BoxWithConstraints(
+        Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .padding(
+                    start = dimens.screenHorizontal * 1.6f,
+                    end = dimens.screenHorizontal * 1.6f,
+                    top = dimens.screenVertical * 1.25f,
+                    bottom = dimens.screenVertical * 1.5f,
+                ),
+            verticalArrangement = Arrangement.spacedBy(dimens.gapLarge * 1.5f),
         ) {
-            val gap = dimens.gapLarge
-            val tileHeight = if (dimens.isTv) maxHeight else minOf(maxHeight, (maxWidth - gap * 2) / 3 * TILE_RATIO)
-            HomeTiles(focus, onOpenLive, onOpenMovies, onOpenSeries, Modifier.fillMaxWidth().height(tileHeight))
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(dimens.gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HsButton(
-                stringResource(R.string.home_search), onOpenSearch, icon = Lucide.Search, style = ButtonStyle.Surface,
-                modifier = Modifier.focusRequester(focus.getValue(HomeTarget.Search)),
-            )
-            HsButton(
-                stringResource(R.string.home_settings), onOpenSettings, icon = Lucide.Settings, style = ButtonStyle.Surface,
-                modifier = Modifier.focusRequester(focus.getValue(HomeTarget.Settings)),
-            )
-            Spacer(Modifier.weight(1f))
-            if (subscription != null) {
-                val alert = subscription.needsAttention(rememberNow().value / 1000)
-                Text(
-                    text = subscription.text(),
-                    style = if (alert) Hs.type.body.copy(fontWeight = FontWeight.Bold) else Hs.type.body,
-                    color = if (alert) HsColors.Alert else Hs.colors.textSecondary,
-                    maxLines = 1,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Logo(size = if (dimens.isTv) 30.dp else 32.dp)
+                Spacer(Modifier.weight(1f))
+                Clock()
+            }
+            // Tablette : tuiles au plus en 16:9, bloc centré dans la hauteur (sur
+            // une tablette 3:2, des tuiles pleine hauteur laissaient un grand vide).
+            // TV et téléphone en paysage : la hauteur disponible est déjà plus basse.
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val gap = dimens.gapLarge
+                val tileHeight = if (dimens.isTv) maxHeight else minOf(maxHeight, (maxWidth - gap * 2) / 3 * TILE_RATIO)
+                HomeTiles(focus, onOpenLive, onOpenMovies, onOpenSeries, Modifier.fillMaxWidth().height(tileHeight))
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(dimens.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HsButton(
+                    stringResource(R.string.home_search), onOpenSearch, icon = Lucide.Search, style = ButtonStyle.Surface,
+                    modifier = Modifier.focusRequester(focus.getValue(HomeTarget.Search)),
                 )
+                HsButton(
+                    stringResource(R.string.home_settings), onOpenSettings, icon = Lucide.Settings, style = ButtonStyle.Surface,
+                    modifier = Modifier.focusRequester(focus.getValue(HomeTarget.Settings)),
+                )
+                Spacer(Modifier.weight(1f))
+                if (subscription != null) {
+                    val alert = subscription.needsAttention(rememberNow().value / 1000)
+                    // Pastille sombre : la ligne reste lisible sur le mur.
+                    Text(
+                        text = subscription.text(),
+                        style = if (alert) Hs.type.body.copy(fontWeight = FontWeight.Bold) else Hs.type.body,
+                        color = if (alert) Hs.colors.error else Hs.colors.textSecondary,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(Hs.colors.background.copy(alpha = SUBSCRIPTION_PILL_ALPHA), Hs.shapes.pill)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }
 }
+
+/** Opacité de la pastille de l'abonnement, posée sur le mur. */
+private const val SUBSCRIPTION_PILL_ALPHA = 0.86f
 
 /** Rapport hauteur / largeur maximal d'une tuile de l'accueil (16:9), hors TV. */
 private const val TILE_RATIO = 9f / 16f
@@ -184,7 +205,8 @@ private fun HomeTile(
     val dimens = Hs.dimens
     HsSurface(
         onClick = onClick,
-        color = Hs.colors.surface,
+        glass = Hs.colors.chromeFill,
+        shape = Hs.shapes.card,
         modifier = modifier,
         contentPadding = PaddingValues(0.dp),
     ) {
