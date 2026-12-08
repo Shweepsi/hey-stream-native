@@ -58,6 +58,14 @@ fun Context.isTelevision(): Boolean {
 }
 
 /**
+ * Vrai sur un téléphone : pas un téléviseur et plus petit côté sous 600 dp
+ * (une tablette en a plus). Lu une fois, hors composition ; le thème fait le
+ * même calcul à partir de `LocalConfiguration`.
+ */
+fun Context.isPhone(): Boolean =
+    !isTelevision() && resources.configuration.smallestScreenWidthDp < 600
+
+/**
  * Thème de l'app : toujours sombre (décidé le 2026-10-29 : on regarde des
  * vidéos, souvent le soir ; un seul rendu à soigner). Les
  * tailles suivent l'appareil (TV : écran de 960 × 540 dp ; tablette :

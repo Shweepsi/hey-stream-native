@@ -43,6 +43,9 @@ vu sur un appareil, seulement sur les captures de la CI.
   Films et Séries plus serrée (7 colonnes sur TV, 6 au téléphone, en-tête sur
   une ligne) et fiche film à grande affiche, carte de verre à sa hauteur et
   résumé de 6 lignes sur TV et tablette (`docs/DESIGN.md`, « Densité »).
+- **Plein écran au téléphone** : barre d’état et boutons de navigation masqués
+  dans toute l’app (un glissement depuis le bord les rappelle), pour gagner de
+  la place ; tablette et TV inchangées.
 
 ## 0.10.0 — 2026-12-01
 

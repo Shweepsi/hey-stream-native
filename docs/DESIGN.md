@@ -111,6 +111,12 @@ Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens
   de verre a la hauteur de l’affiche (titre, infos et résumé en haut, reprise
   et boutons en bas) ; **résumé de 6 lignes au plus** (4 au téléphone). Écran
   trop bas : l’affiche se réduit, la carte suit. La fiche série ne change pas.
+- **Plein écran au téléphone** (décidé par le propriétaire le 2026-12-08) :
+  l’app entière masque la barre d’état et les boutons de navigation, qu’un
+  glissement depuis le bord rappelle un moment (`MainActivity`, `isPhone()`).
+  Environ 46 dp de hauteur et 60 dp de largeur gagnés ; en sortant du Direct
+  plein écran ou du lecteur, les barres restent masquées. Tablette et TV
+  inchangées.
 
 Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
 film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »

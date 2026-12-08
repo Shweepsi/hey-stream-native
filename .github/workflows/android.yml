@@ -133,4 +133,6 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # En cas d'échec : raison du test et fin du journal Android.
-          script: cd android && ./gradlew --console=plain -Pheystream.abis=x86_64 :app:connectedDebugAndroidTest || { grep -h -A60 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 400 | grep -E " (E|F) |AndroidRuntime|heystream"; exit 1; }
+          # Au téléphone, l'app masque les barres système : Android afficherait
+          # une fois « Affichage en plein écran » par-dessus le premier écran.
+          script: adb shell settings put secure immersive_mode_confirmations confirmed && cd android && ./gradlew --console=plain -Pheystream.abis=x86_64 :app:connectedDebugAndroidTest || { grep -h -A60 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 400 | grep -E " (E|F) |AndroidRuntime|heystream"; exit 1; }
