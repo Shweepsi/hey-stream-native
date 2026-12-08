@@ -6,7 +6,7 @@ import io.github.shweepsi.heystream.ui.components.AMBIENT_DETAIL_TOP
 import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_TOP
 import io.github.shweepsi.heystream.ui.components.WALL_DIM_CENTER
 import io.github.shweepsi.heystream.ui.components.capLuminance
-import io.github.shweepsi.heystream.ui.components.WALL_DIM_EDGE
+import io.github.shweepsi.heystream.ui.components.wallVeilAlpha
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,9 +34,15 @@ class ContrastTest {
         val tile = c.chromeFill.compositeOver(wall)
         assertTrue(contrast(c.text, tile) >= 4.5); assertTrue(contrast(c.textSecondary, tile) >= 4.5)
     }
-    @Test fun theClockStaysReadableAtTheTopOfAWhiteWall() {
-        val top = c.background.copy(alpha = WALL_DIM_EDGE).compositeOver(Color.White)
-        assertTrue(contrast(c.text, top) >= 4.5); assertTrue(contrast(c.textSecondary, top) >= 4.5)
+    // Le voile à la hauteur réelle du texte : la date sous l'heure (70 dp sur 540 à la TV), la rangée du bas.
+    private fun veiledWhiteWall(y: Float) = c.background.copy(alpha = wallVeilAlpha(y)).compositeOver(Color.White)
+    @Test fun theDateUnderTheClockStaysReadableOnAWhiteWall() {
+        val date = veiledWhiteWall(0.13f)
+        assertTrue(contrast(c.text, date) >= 4.5); assertTrue(contrast(c.textSecondary, date) >= 4.5)
+    }
+    @Test fun theBottomButtonsStayReadableOnAWhiteWall() {
+        val button = c.chromeFill.compositeOver(veiledWhiteWall(0.90f))
+        assertTrue(contrast(c.text, button) >= 4.5)
     }
 
     // La zone la plus claire possible d'une ambiance, sous un verre clair.

@@ -38,7 +38,7 @@ enum class ButtonStyle {
     /** Action secondaire : verre. */
     Secondary,
 
-    /** Sur une surface : verre (« Rechercher », « Réglages » de l'accueil). */
+    /** Sur le mur d'affiches : verre sombre, teinte `chromeFill` (« Rechercher », « Réglages » de l'accueil). */
     Surface,
 
     /** Sans fond (retour de la barre du haut). */
@@ -85,7 +85,12 @@ fun HsButton(
             vertical = if (dimens.isTv) 10.dp else 12.dp,
         ),
         contentAlignment = Alignment.Center,
-        glass = if (style == ButtonStyle.Ghost || prominent) null else colors.glassFill,
+        glass = when {
+            style == ButtonStyle.Ghost || prominent -> null
+            // Lisible sur une affiche blanche du mur.
+            style == ButtonStyle.Surface -> colors.chromeFill
+            else -> colors.glassFill
+        },
         fill = if (prominent) primaryFill else null,
         focusStyle = if (prominent) FocusStyle.Primary else FocusStyle.Glass,
     ) {

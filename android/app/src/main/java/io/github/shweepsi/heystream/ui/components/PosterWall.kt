@@ -39,7 +39,7 @@ import io.github.shweepsi.heystream.ui.theme.Hs
 /** Voile du mur au centre de l'écran, sous les tuiles. */
 internal const val WALL_DIM_CENTER = 0.40f
 
-/** Voile du mur sur le quart haut et le quart bas (heure, boutons, abonnement). */
+/** Voile du mur sur la bande du haut et celle du bas (heure, boutons, abonnement) : [wallVeilAlpha]. */
 internal const val WALL_DIM_EDGE = 0.86f
 
 /** Position du mur, fixe, quand les animations sont supprimées. */
@@ -146,22 +146,42 @@ private fun WallCell(fill: Brush, request: ImageRequest?, onLoaded: () -> Unit, 
 }
 
 /**
- * Voile sur le mur : le fond à [WALL_DIM_CENTER] au centre, qui s'épaissit
- * jusqu'à [WALL_DIM_EDGE] sur le quart haut et le quart bas.
+ * Opacité du voile du mur à la hauteur [y] (0 en haut, 1 en bas) :
+ * [WALL_DIM_EDGE] à plat sur la bande du haut (logo, heure, date) et sur celle
+ * du bas (boutons, abonnement), puis une pente jusqu'à [WALL_DIM_CENTER] au
+ * centre, sous les tuiles.
  */
+internal fun wallVeilAlpha(y: Float): Float {
+    val t = y.coerceIn(0f, 1f)
+    return when {
+        t <= VEIL_TOP_BAND -> WALL_DIM_EDGE
+        t < VEIL_TOP_CENTER -> mix(WALL_DIM_EDGE, WALL_DIM_CENTER, (t - VEIL_TOP_BAND) / (VEIL_TOP_CENTER - VEIL_TOP_BAND))
+        t <= VEIL_BOTTOM_CENTER -> WALL_DIM_CENTER
+        t < VEIL_BOTTOM_BAND -> mix(WALL_DIM_CENTER, WALL_DIM_EDGE, (t - VEIL_BOTTOM_CENTER) / (VEIL_BOTTOM_BAND - VEIL_BOTTOM_CENTER))
+        else -> WALL_DIM_EDGE
+    }
+}
+
+private fun mix(from: Float, to: Float, fraction: Float): Float = from + (to - from) * fraction
+
+/** Voile sur le mur : le fond à l'opacité [wallVeilAlpha], linéaire entre ses paliers. */
 @Composable
 fun WallVeil(modifier: Modifier = Modifier) {
     val background = Hs.colors.background
     val veil = remember(background) {
         Brush.verticalGradient(
-            0f to background.copy(alpha = WALL_DIM_EDGE),
-            0.25f to background.copy(alpha = WALL_DIM_CENTER),
-            0.75f to background.copy(alpha = WALL_DIM_CENTER),
-            1f to background.copy(alpha = WALL_DIM_EDGE),
+            *VeilStops.map { y -> y to background.copy(alpha = wallVeilAlpha(y)) }.toTypedArray(),
         )
     }
     Box(modifier.background(veil))
 }
+
+/** Paliers du voile, en fraction de la hauteur. */
+private const val VEIL_TOP_BAND = 0.18f
+private const val VEIL_TOP_CENTER = 0.30f
+private const val VEIL_BOTTOM_CENTER = 0.70f
+private const val VEIL_BOTTOM_BAND = 0.82f
+private val VeilStops = listOf(0f, VEIL_TOP_BAND, VEIL_TOP_CENTER, VEIL_BOTTOM_CENTER, VEIL_BOTTOM_BAND, 1f)
 
 /** Teintes des affiches dessinées : du haut vers le bas de chacune. */
 private val Palette = listOf(
