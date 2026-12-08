@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -29,12 +30,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -51,6 +53,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,7 +71,12 @@ import androidx.paging.compose.itemContentType
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.core.Section
 import io.github.shweepsi.heystream.ui.appGraph
+import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_BOTTOM
+import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_TOP
+import io.github.shweepsi.heystream.ui.components.AmbientBackdrop
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.CategoryRow
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.LoadingState
 import io.github.shweepsi.heystream.ui.components.MessageState
 import io.github.shweepsi.heystream.ui.components.PanelBackHeader
@@ -76,11 +86,13 @@ import io.github.shweepsi.heystream.ui.components.PinPurpose
 import io.github.shweepsi.heystream.ui.components.PosterCard
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_LINES
 import io.github.shweepsi.heystream.ui.components.posterTitleStyle
+import io.github.shweepsi.heystream.ui.components.settled
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.toUiText
 import java.text.NumberFormat
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
 /** Films ou séries : catégories à gauche, grille d'affiches à droite. */
@@ -147,6 +159,11 @@ fun VodContent(
     val restore = remember { FocusRestore(focusPosterId.takeIf { isTv }) }
     val categoriesState = rememberLazyListState()
     val latestState by rememberUpdatedState(state)
+    // Ambiance : l'image de l'affiche focalisée, une fois le défilement posé.
+    // Au doigt, jamais d'affiche focalisée : les halos seuls.
+    val focusedImage = remember { MutableStateFlow<String?>(null) }
+    val settledImage by remember(focusedImage) { focusedImage.settled() }.collectAsState(initial = null)
+    val onPosterFocused: (String?) -> Unit = { image -> if (isTv) focusedImage.value = image }
 
     // Télécommande : l'affiche ouverte en dernier, sinon la catégorie ouverte.
     LaunchedEffect(Unit) {
@@ -171,6 +188,7 @@ fun VodContent(
             pagedItems = pagedItems,
             restore = restore,
             onOpenItem = onOpenItem,
+            onPosterFocused = onPosterFocused,
             onRetry = onRetry,
             onRefreshCatalog = onRefreshCatalog,
             edge = edge,
@@ -190,72 +208,64 @@ fun VodContent(
         )
     }
 
-    if (isTv) {
-        // Comme sur Google TV : l'élément focalisé se place au tiers haut de la liste.
-        CompositionLocalProvider(LocalBringIntoViewSpec provides TvBringIntoViewSpec) {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .background(Hs.colors.background)
-                    .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal - GRID_EDGE, top = dimens.screenVertical),
-            ) {
-                Column(
+    // Fond : l'ambiance de l'affiche focalisée, floutée sous le panneau de verre.
+    AppBackdrop(decor = { AmbientBackdrop(settledImage, AMBIENT_GRID_TOP, AMBIENT_GRID_BOTTOM) }) {
+        if (isTv) {
+            // Comme sur Google TV : l'élément focalisé se place au tiers haut de la liste.
+            CompositionLocalProvider(LocalBringIntoViewSpec provides TvBringIntoViewSpec) {
+                Row(
                     Modifier
-                        .width(dimens.categoriesPanelWidth)
-                        .fillMaxHeight(),
+                        .fillMaxSize()
+                        .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal - GRID_EDGE, top = dimens.screenVertical),
                 ) {
-                    PanelLabel(title)
-                    categories(Modifier.weight(1f), PaddingValues(top = FOCUS_RING_ROOM, bottom = dimens.screenVertical))
-                }
-                Spacer(Modifier.width(dimens.gapLarge - GRID_EDGE))
-                grid(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    GRID_EDGE,
-                    dimens.screenVertical,
-                )
-            }
-        }
-    } else {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(Hs.colors.background),
-        ) {
-            // Pas de barre du haut (maquette C) : retour et titre en tête des
-            // catégories, grille d'affiches dès le haut de l'écran.
-            Row(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-            ) {
-                Column(
-                    Modifier
-                        .width(dimens.categoriesPanelWidth)
-                        .fillMaxHeight()
-                        .padding(start = 8.dp),
-                ) {
-                    PanelBackHeader(title, onBack)
-                    categories(
-                        Modifier.weight(1f),
-                        PaddingValues(start = 4.dp, end = 12.dp, bottom = dimens.screenVertical),
+                    Column(
+                        Modifier
+                            .width(dimens.categoriesPanelWidth)
+                            .fillMaxHeight(),
+                    ) {
+                        PanelLabel(title)
+                        categories(Modifier.weight(1f), PaddingValues(top = FOCUS_RING_ROOM, bottom = dimens.screenVertical))
+                    }
+                    Spacer(Modifier.width(dimens.gapLarge - GRID_EDGE))
+                    grid(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        GRID_EDGE,
+                        dimens.screenVertical,
                     )
                 }
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(Hs.colors.separator),
-                )
-                grid(
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                // Pas de barre du haut (maquette C) : retour et titre en tête des
+                // catégories, grille d'affiches dès le haut de l'écran.
+                Row(
                     Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
-                    dimens.screenHorizontal,
-                    dimens.screenVertical,
-                )
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                ) {
+                    Column(
+                        Modifier
+                            .width(dimens.categoriesPanelWidth)
+                            .fillMaxHeight()
+                            .padding(start = 8.dp),
+                    ) {
+                        PanelBackHeader(title, onBack)
+                        categories(
+                            Modifier.weight(1f),
+                            PaddingValues(start = 4.dp, end = 12.dp, bottom = dimens.screenVertical),
+                        )
+                    }
+                    grid(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        dimens.screenHorizontal,
+                        dimens.screenVertical,
+                    )
+                }
             }
         }
     }
@@ -335,29 +345,38 @@ private fun CategoriesPanel(
     contentPadding: PaddingValues,
     modifier: Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (Hs.isTv) 3.dp else 2.dp),
-        // Retour depuis la grille : la dernière catégorie focalisée, sinon
-        // la catégorie ouverte (pas la plus proche à l'écran).
-        modifier = modifier.focusRestorer(requester),
-    ) {
-        itemsIndexed(categories, key = { _, category -> category.key.listKey }, contentType = { _, _ -> "category" }) { index, category ->
-            val isSelected = category.key == selected
-            // Focus d'ouverture : la catégorie ouverte, sinon la première.
-            val focusTarget = isSelected || (selected == null && index == 0)
-            CategoryRow(
-                name = category.label(),
-                onClick = { onClick(category) },
-                selected = isSelected,
-                locked = category.locked,
-                dense = true,
-                modifier = if (focusTarget) Modifier.focusRequester(requester) else Modifier,
-            )
+    // Panneau de verre : il floute l'ambiance derrière lui.
+    GlassSurface(modifier) {
+        LazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(if (Hs.isTv) 3.dp else 2.dp),
+            // Retour depuis la grille : la dernière catégorie focalisée, sinon
+            // la catégorie ouverte (pas la plus proche à l'écran).
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(CATEGORIES_GLASS_PADDING)
+                .focusRestorer(requester),
+        ) {
+            itemsIndexed(categories, key = { _, category -> category.key.listKey }, contentType = { _, _ -> "category" }) { index, category ->
+                val isSelected = category.key == selected
+                // Focus d'ouverture : la catégorie ouverte, sinon la première.
+                val focusTarget = isSelected || (selected == null && index == 0)
+                CategoryRow(
+                    name = category.label(),
+                    onClick = { onClick(category) },
+                    selected = isSelected,
+                    locked = category.locked,
+                    dense = true,
+                    modifier = if (focusTarget) Modifier.focusRequester(requester) else Modifier,
+                )
+            }
         }
     }
 }
+
+/** Marge intérieure du panneau de verre des catégories. */
+private val CATEGORIES_GLASS_PADDING = 16.dp
 
 /** Place du contour de focus, tracé hors de l'élément (HsSurface). */
 private val FOCUS_RING_ROOM = 4.dp
@@ -380,6 +399,7 @@ private fun GridPane(
     pagedItems: LazyPagingItems<PosterUi>?,
     restore: FocusRestore,
     onOpenItem: (Long) -> Unit,
+    onPosterFocused: (String?) -> Unit,
     onRetry: () -> Unit,
     onRefreshCatalog: () -> Unit,
     edge: Dp,
@@ -389,55 +409,71 @@ private fun GridPane(
     val selected = state.selectedCategory
     // Sur TV, [edge] laisse la place de l'agrandissement au focus, en haut aussi.
     val gridPadding = PaddingValues(start = edge, end = edge, top = if (Hs.isTv) edge else Hs.dimens.screenVertical, bottom = bottom)
-    Column(modifier) {
-        when {
-            state.loading -> LoadingState()
-            state.error != null -> {
-                restore.GiveUp()
-                // Aucune catégorie à focaliser : « Réessayer » prend le focus.
-                RetryMessage(title = state.error.resolve(), message = null, icon = Lucide.CircleAlert, onRetry = onRetry, alert = true)
-            }
-            selected == null -> {
-                restore.GiveUp()
-                CatalogEmpty(state.downloading, onRefreshCatalog)
-            }
-            else -> {
-                // Au doigt, pas d'en-tête : la catégorie ouverte et son nombre de
-                // titres sont dans la colonne voisine, la place va aux affiches.
-                if (Hs.isTv) {
-                    GridHeader(
-                        title = selected.label(),
-                        count = categoryCount(state, selected),
-                        section = state.section,
-                        modifier = Modifier.padding(horizontal = edge),
-                    )
+    Box(modifier) {
+        Column(Modifier.fillMaxSize()) {
+            when {
+                state.loading -> LoadingState()
+                state.error != null -> {
+                    restore.GiveUp()
+                    // Aucune catégorie à focaliser : « Réessayer » prend le focus.
+                    RetryMessage(title = state.error.resolve(), message = null, icon = Lucide.CircleAlert, onRetry = onRetry, alert = true)
                 }
-                // Une grille par catégorie : position et focus propres à chacune.
-                key(selected.key.listKey) {
-                    val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
-                    val body = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                    val poster = @Composable { item: PosterUi, index: Int ->
-                        PosterItem(item, index, state.section, restore, onOpenItem)
+                selected == null -> {
+                    restore.GiveUp()
+                    CatalogEmpty(state.downloading, onRefreshCatalog)
+                }
+                else -> {
+                    // Au doigt, pas d'en-tête : la catégorie ouverte et son nombre de
+                    // titres sont dans la colonne voisine, la place va aux affiches.
+                    if (Hs.isTv) {
+                        GridHeader(
+                            title = selected.label(),
+                            count = categoryCount(state, selected),
+                            section = state.section,
+                            modifier = Modifier.padding(horizontal = edge),
+                        )
                     }
-                    if (selected.key == CategoryKey.Continue) {
-                        if (state.continueItems.isEmpty()) {
-                            restore.GiveUp()
-                            EmptyMessage(selected.key, state.section, body)
-                        } else {
-                            PosterGrid(gridState, gridPadding, restore, body) {
-                                itemsIndexedList(state.continueItems, poster)
-                            }
+                    // Une grille par catégorie : position et focus propres à chacune.
+                    key(selected.key.listKey) {
+                        val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
+                        val body = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                        val poster = @Composable { item: PosterUi, index: Int ->
+                            PosterItem(item, index, state.section, restore, onOpenItem, onPosterFocused)
                         }
-                    } else {
-                        PagedBody(pagedItems, selected.key, state, gridState, gridPadding, restore, body, poster)
+                        if (selected.key == CategoryKey.Continue) {
+                            if (state.continueItems.isEmpty()) {
+                                restore.GiveUp()
+                                EmptyMessage(selected.key, state.section, body)
+                            } else {
+                                PosterGrid(gridState, gridPadding, restore, body) {
+                                    itemsIndexedList(state.continueItems, poster)
+                                }
+                            }
+                        } else {
+                            PagedBody(pagedItems, selected.key, state, gridState, gridPadding, restore, body, poster)
+                        }
                     }
                 }
             }
         }
+        // Bas de la grille : les affiches s'effacent dans le fond. Dessiné
+        // seulement : ni focus, ni appui.
+        val background = Hs.colors.background
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(GRID_FADE_HEIGHT)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = GRID_FADE_ALPHA)))),
+        )
     }
 }
+
+/** Fondu du bas de la grille vers le fond. */
+private val GRID_FADE_HEIGHT = 64.dp
+private const val GRID_FADE_ALPHA = 0.92f
 
 private fun LazyGridScope.itemsIndexedList(items: List<PosterUi>, poster: @Composable (PosterUi, Int) -> Unit) {
     items(items.size, key = { items[it].id }, contentType = { POSTER }) { index -> poster(items[index], index) }
@@ -548,6 +584,7 @@ private fun PosterItem(
     section: Section,
     restore: FocusRestore,
     onOpenItem: (Long) -> Unit,
+    onFocused: (String?) -> Unit,
 ) {
     val dimens = Hs.dimens
     var modifier: Modifier = Modifier
@@ -558,6 +595,8 @@ private fun PosterItem(
     }
     // Haut depuis la première rangée : le focus reste dans la grille.
     if (dimens.isTv && index < dimens.posterColumns) modifier = modifier.focusProperties { up = FocusRequester.Cancel }
+    // L'affiche prend le focus : son image devient l'ambiance de l'écran.
+    modifier = modifier.onFocusChanged { if (it.hasFocus) onFocused(poster.image) }
     PosterCard(
         title = poster.title,
         imageUrl = poster.image,
@@ -578,31 +617,26 @@ private fun PosterPlaceholder() {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(dimens.radius))
+                .clip(Hs.shapes.poster)
                 .background(Hs.colors.surface2),
         )
         Text(" ", style = posterTitleStyle(), minLines = POSTER_TITLE_LINES, maxLines = POSTER_TITLE_LINES)
     }
 }
 
-/** Nom de la catégorie et nombre de titres (« 214 films »). */
+/** Nom de la catégorie, et dessous le nombre de titres (« 214 films »). */
 @Composable
 private fun GridHeader(title: String, count: Long?, section: Section, modifier: Modifier) {
-    val dimens = Hs.dimens
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .padding(bottom = 15.dp - GRID_EDGE),
-        horizontalArrangement = Arrangement.spacedBy(if (dimens.isTv) 9.dp else 12.dp),
     ) {
         Text(
             text = title,
-            style = Hs.type.title,
+            style = Hs.type.headline,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .alignByBaseline(),
         )
         // Liste vide : son explication suffit, pas de « 0 film ».
         if (count != null && count > 0) {
@@ -614,10 +648,9 @@ private fun GridHeader(title: String, count: Long?, section: Section, modifier: 
                     quantity,
                     formatted,
                 ),
-                style = Hs.type.body,
+                style = Hs.type.small,
                 color = Hs.colors.textSecondary,
                 maxLines = 1,
-                modifier = Modifier.alignByBaseline(),
             )
         }
     }

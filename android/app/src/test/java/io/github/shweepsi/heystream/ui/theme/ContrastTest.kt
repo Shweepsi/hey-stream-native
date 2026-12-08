@@ -2,7 +2,10 @@ package io.github.shweepsi.heystream.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import io.github.shweepsi.heystream.ui.components.AMBIENT_DETAIL_TOP
+import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_TOP
 import io.github.shweepsi.heystream.ui.components.WALL_DIM_CENTER
+import io.github.shweepsi.heystream.ui.components.capLuminance
 import io.github.shweepsi.heystream.ui.components.WALL_DIM_EDGE
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,5 +37,14 @@ class ContrastTest {
     @Test fun theClockStaysReadableAtTheTopOfAWhiteWall() {
         val top = c.background.copy(alpha = WALL_DIM_EDGE).compositeOver(Color.White)
         assertTrue(contrast(c.text, top) >= 4.5); assertTrue(contrast(c.textSecondary, top) >= 4.5)
+    }
+
+    // La zone la plus claire possible d'une ambiance, sous un verre clair.
+    private fun underGlass(dim: Float): Color {
+        val brightest = Color(capLuminance(0xFFFFFFFF.toInt()))
+        return c.glassFill.compositeOver(c.background.copy(alpha = dim).compositeOver(brightest))
+    }
+    @Test fun aCardStaysReadableOnTheBrightestAmbient() = listOf(AMBIENT_DETAIL_TOP, AMBIENT_GRID_TOP).forEach { dim ->
+        assertTrue(contrast(c.text, underGlass(dim)) >= 4.5); assertTrue(contrast(c.textSecondary, underGlass(dim)) >= 4.5)
     }
 }
