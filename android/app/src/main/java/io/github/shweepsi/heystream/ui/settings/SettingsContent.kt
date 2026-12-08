@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -73,9 +72,11 @@ import io.github.shweepsi.heystream.core.TrackPreference
 import io.github.shweepsi.heystream.data.UpdateState
 import io.github.shweepsi.heystream.data.pendingUpdate
 import io.github.shweepsi.heystream.ui.components.BelowTopBar
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.CategoryRow
 import io.github.shweepsi.heystream.ui.components.FocusScale
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.HsTopBar
@@ -223,18 +224,15 @@ fun SettingsContent(
     BackHandler(enabled = isTv && contentFocused) {
         runCatching { sectionFocus.getValue(state.section).requestFocus() }
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background),
-    ) {
+    AppBackdrop(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         if (!isTv) HsTopBar(stringResource(R.string.settings_title), actions::back)
         Row(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .windowInsetsPadding(BelowTopBar)
-                .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical),
+                .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical, bottom = dimens.screenVertical),
             horizontalArrangement = Arrangement.spacedBy(if (isTv) 30.dp else dimens.gapLarge),
         ) {
             SectionList(
@@ -242,12 +240,13 @@ fun SettingsContent(
                 focus = sectionFocus,
                 onSelect = actions::select,
             )
-            Box(
+            GlassSurface(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .onFocusChanged { contentFocused = it.hasFocus },
             ) {
+              Box(Modifier.fillMaxSize().padding(if (isTv) 14.dp else 16.dp)) {
                 when (state.section) {
                     SettingsSection.HiddenCategories -> HiddenCategoriesPane(state.categories, actions)
                     SettingsSection.Parental -> ParentalPane(state.parental, actions)
@@ -256,8 +255,10 @@ fun SettingsContent(
                     SettingsSection.Subscription -> SubscriptionPane(state.account, state.signingOut, actions)
                     SettingsSection.About -> AboutPane(appVersion, state.coreVersion, crashReports, update, autoUpdate, devTools, actions)
                 }
+              }
             }
         }
+    }
     }
 }
 
@@ -269,13 +270,13 @@ private fun SectionList(
 ) {
     val dimens = Hs.dimens
     val focusManager = LocalFocusManager.current
+    GlassSurface(Modifier.width(if (dimens.isTv) 210.dp else 240.dp).fillMaxHeight()) {
     Column(
         Modifier
-            .width(if (dimens.isTv) 210.dp else 240.dp)
-            .fillMaxHeight()
+            .fillMaxSize()
             .focusRestorer(focus.getValue(selected))
             .verticalScroll(rememberScrollState())
-            .padding(bottom = dimens.screenVertical),
+            .padding(if (dimens.isTv) 8.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 3.dp else 4.dp),
     ) {
         if (dimens.isTv) PanelLabel(stringResource(R.string.settings_title))
@@ -293,6 +294,7 @@ private fun SectionList(
                     .onFocusChanged { if (it.isFocused) onSelect(section) },
             )
         }
+    }
     }
 }
 
@@ -411,19 +413,15 @@ private fun SectionTabs(
     modifier: Modifier = Modifier,
 ) {
     val dimens = Hs.dimens
-    val shape = RoundedCornerShape(dimens.radius)
     Row(
-        modifier
-            .focusRestorer(focus.getValue(selected))
-            .clip(shape)
-            .background(Hs.colors.surface)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.focusRestorer(focus.getValue(selected)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Section.entries.forEach { section ->
             val isSelected = section == selected
             HsSurface(
                 onClick = { onSelect(section) },
+                shape = Hs.shapes.pill,
                 selected = isSelected,
                 role = Role.Tab,
                 contentColor = if (isSelected) Hs.colors.text else Hs.colors.textSecondary,
@@ -518,7 +516,7 @@ private fun SwitchRow(label: String, checked: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** Interrupteur dessiné en gris, blanc, noir (la couleur est réservée au logo et au focus). */
+/** Interrupteur : allumé en couleur primaire, éteint en gris. */
 @Composable
 private fun SwitchMark(checked: Boolean) {
     val colors = Hs.colors
@@ -530,8 +528,8 @@ private fun SwitchMark(checked: Boolean) {
         Modifier
             .size(width, height)
             .clip(CircleShape)
-            .background(if (checked) colors.text else colors.surface2)
-            .border(1.5.dp, if (checked) colors.text else colors.textSecondary, CircleShape)
+            .background(if (checked) colors.primary else colors.surface2)
+            .border(1.5.dp, if (checked) colors.primary else colors.textSecondary, CircleShape)
             .padding(inset),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
@@ -539,7 +537,7 @@ private fun SwitchMark(checked: Boolean) {
             Modifier
                 .size(height - inset * 2)
                 .clip(CircleShape)
-                .background(if (checked) colors.background else colors.textSecondary),
+                .background(if (checked) colors.onPrimary else colors.textSecondary),
         )
     }
 }
