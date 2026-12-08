@@ -33,6 +33,12 @@ vu sur un appareil, seulement sur les captures de la CI.
   connexion, champs en pastille, recherche sur verre.
 - **Réglages et fenêtres modales** : rubriques et contenu sur du verre ;
   fenêtres modales sur un verre presque opaque (pas de flou dans un dialogue).
+- **Android 11 et 12** : le mur d’affiches ne défile pas et l’ambiance change
+  sans fondu ; une image du mur chargée ou une nouvelle ambiance redessine la
+  source du flou, pour que le verre la suive.
+- **Bas de la grille des Films et Séries** : les affiches s’effacent vers le
+  transparent, sans rectangle sombre, et la dernière rangée remonte au-dessus
+  du fondu.
 
 ## 0.10.0 — 2026-12-01
 

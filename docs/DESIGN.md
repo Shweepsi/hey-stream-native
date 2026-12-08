@@ -49,9 +49,15 @@ posé dans un autre.
 ### Verre et flou
 
 - Haze (`LocalHazeState`) floute ce qui est derrière un panneau :
-  `GlassSurface` et `Modifier.glass`. Flou expérimental activé sur Android 11.
-- Sans flou possible (appareil sans `RenderEffect`, ou dans un `Dialog`, où il
-  n’y a pas d’état Haze) : repli opaque, `glassFillFallback`.
+  `GlassSurface` et `Modifier.glass`. Sans `RenderEffect` (Android 11), le
+  flou expérimental de Haze (RenderScript) est forcé : Android 11 a du flou.
+- Repli opaque `glassFillFallback` là où il n’y a pas de source de flou :
+  les fenêtres modales (`Dialog`), composées hors du fond et sans état Haze,
+  ou si Haze coupe lui-même le flou.
+- Avant Android 12L, Haze ne refait le flou que lorsque la source se
+  redessine : le mur d’affiches ne défile pas, l’ambiance change sans fondu,
+  et une image du mur chargée ou une nouvelle ambiance redessine la source
+  (`LocalBackdropRedraw`).
 - **Jamais de flou sur la vidéo ni dans les fenêtres modales** : sur la vidéo,
   `Modifier.chrome` (teinte `chromeFill` et bordure, sans flou).
 
@@ -59,16 +65,24 @@ posé dans un autre.
 
 - **Halos** (`AppBackdrop`, par défaut) : deux halos de couleur sur le fond.
 - **Mur d’affiches** (`PosterWall`, accueil et connexion) : affiches en
-  défilement lent, lues dans le cache seulement, voile par-dessus.
+  défilement lent, voile par-dessus (`wallVeilAlpha` : à plat et sombre sur
+  les bandes du haut et du bas, plus clair au centre). Le mur ne montre que
+  les affiches déjà dans le cache d’images : parcourir une fois Films ›
+  Récents et Séries › Récents pour le remplir. Après une première connexion,
+  le mur garde ses affiches dessinées (sans images) jusqu’au prochain
+  lancement de l’app.
+  Sur Android 11 et 12 (avant 12L), il ne défile pas.
 - **Ambiance** (`AmbientBackdrop`, fiches et grilles) : l’image de l’élément
-  focalisé, floutée, derrière les panneaux ; halos si l’image manque.
+  focalisé, floutée, derrière les panneaux ; halos si l’image manque. Sur
+  Android 11 et 12, elle change sans fondu.
 
 ### Focus de la télécommande
 
-Liseré clair `focusEdge` et léger halo, agrandissement ×1,06 des affiches
-(supprimé si les animations sont coupées dans le système). `FocusStyle.Glass`
-par défaut, `Ring` pour les éléments sans fond, `Primary` pour le bouton
-principal. Un seul bouton principal par écran.
+Liseré clair `focusEdge` et léger halo, agrandissement ×1,05 des tuiles,
+boutons et affiches (`FocusScale.DEFAULT` ; aucun pour les lignes pleine
+largeur, `FocusScale.NONE` ; supprimé si les animations sont coupées dans le
+système). `FocusStyle.Glass` par défaut, `Ring` pour les affiches (images),
+`Primary` pour le bouton principal. Un seul bouton principal par écran.
 
 ### Lisibilité : deux décisions du plan
 
@@ -81,7 +95,8 @@ Contraste du texte ≥ 4,5:1 sur son fond ; indicateur d’état ≥ 3:1.
 
 ### Écarts connus
 
-- Le fondu du bas de la grille est un dégradé, pas un fondu flouté.
+- Le bas de la grille s’efface vers le transparent (masque d’opacité), sans
+  flou.
 - Sur TV, l’aperçu du Direct est collé en haut de son panneau.
 - Rien n’a été vu sur un appareil : seulement les captures de la CI, qui
   rendent bien le flou sur l’accueil mais ne remplacent pas un appareil.
