@@ -10,6 +10,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -69,5 +70,15 @@ class GlassControlsTest {
         tv { HsSurface({}, Modifier.focusRequester(focus), glass = Hs.colors.glassFill) { Text("Direct") } }
         compose.runOnIdle { focus.requestFocus() }
         compose.onNode(hasText("Direct") and hasClickAction()).assertIsFocused()
+    }
+
+    @Test
+    fun aPosterTakesTheFocusAndClicks() {
+        val focus = FocusRequester()
+        var clicks = 0
+        tv { PosterCard("Mirage", null, { clicks++ }, Modifier.focusRequester(focus)) }
+        compose.runOnIdle { focus.requestFocus() }
+        compose.onNode(hasContentDescription("Mirage") and hasClickAction()).assertIsFocused().performClick()
+        assertEquals(1, clicks)
     }
 }

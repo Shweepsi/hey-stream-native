@@ -1,7 +1,6 @@
 package io.github.shweepsi.heystream.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,7 +113,6 @@ fun HsTopBar(
     Row(
         modifier
             .fillMaxWidth()
-            .background(Hs.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .height(Hs.dimens.topBarHeight)
             .padding(horizontal = Hs.dimens.screenHorizontal - 8.dp),
