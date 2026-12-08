@@ -169,7 +169,8 @@ private fun SeriesBody(
     val resumed = state.playTarget?.takeIf { it.resume }
     val resumedProgress = resumed?.progress
     val cardPadding = detailCardPadding
-    PosterLayout(header.image, Lucide.MonitorPlay) { modifier, padding, compact ->
+    // Affiche de largeur detailPosterWidth (défaut), carte à la hauteur de son contenu.
+    PosterLayout(header.image, Lucide.MonitorPlay) { modifier, padding, compact, _ ->
         val layoutDirection = LocalLayoutDirection.current
         Box(modifier) {
             // Seconde carte (saisons, épisodes) : un seul panneau de verre derrière

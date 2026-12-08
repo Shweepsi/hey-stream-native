@@ -43,8 +43,12 @@ data class HsDimens(
     val iconLarge: Dp,
     /** Barre de progression. */
     val progressHeight: Dp,
-    /** Affiche d'une fiche. */
+    /** Affiche de la fiche série. */
     val detailPosterWidth: Dp,
+    /** Affiche de la fiche film (plus grande sur TV et tablette : la carte de verre prend sa hauteur). */
+    val movieDetailPosterWidth: Dp,
+    /** Lignes du résumé de la fiche film (hors écran bas). */
+    val moviePlotLines: Int,
     /** Barre du haut (au doigt). */
     val topBarHeight: Dp = 48.dp,
 )
@@ -59,20 +63,23 @@ val TvDimens = HsDimens(
     gapLarge = 24.dp,
     focusBorder = 2.dp,
     minTouch = 32.dp,
-    categoryRowHeight = 34.dp,
-    channelRowHeight = 50.dp,
+    // Passe de densité (2026-12-08) : lignes, grille et fiche film resserrées.
+    categoryRowHeight = 30.dp,
+    channelRowHeight = 44.dp,
     channelLogoWidth = 36.dp,
     channelLogoHeight = 24.dp,
     categoriesPanelWidth = 180.dp,
     channelsPanelWidth = 285.dp,
-    posterColumns = 6,
+    posterColumns = 7,
     posterMinWidth = 110.dp,
     posterGapHorizontal = 16.dp,
-    posterGapVertical = 24.dp,
+    posterGapVertical = 12.dp,
     icon = 16.dp,
     iconLarge = 48.dp,
     progressHeight = 3.dp,
     detailPosterWidth = 255.dp,
+    movieDetailPosterWidth = 300.dp,
+    moviePlotLines = 6,
 )
 
 val TouchDimens = HsDimens(
@@ -91,13 +98,15 @@ val TouchDimens = HsDimens(
     categoriesPanelWidth = 220.dp,
     channelsPanelWidth = 360.dp,
     posterColumns = 0,
-    posterMinWidth = 120.dp,
+    posterMinWidth = 108.dp,
     posterGapHorizontal = 16.dp,
-    posterGapVertical = 24.dp,
+    posterGapVertical = 14.dp,
     icon = 20.dp,
     iconLarge = 48.dp,
     progressHeight = 4.dp,
     detailPosterWidth = 240.dp,
+    movieDetailPosterWidth = 300.dp,
+    moviePlotLines = 6,
 )
 
 /**
@@ -112,10 +121,14 @@ val PhoneDimens = TouchDimens.copy(
     screenVertical = 8.dp,
     minTouch = 40.dp,
     categoryRowHeight = 40.dp,
-    channelRowHeight = 48.dp,
+    channelRowHeight = 44.dp,
     channelLogoWidth = 42.dp,
     channelLogoHeight = 28.dp,
     iconLarge = 40.dp,
-    // Téléphone récent en paysage : 5 affiches par ligne.
-    posterColumns = 5,
+    // Téléphone récent en paysage : 6 affiches par ligne.
+    posterColumns = 6,
+    posterGapVertical = 12.dp,
+    // Fiche film comme la fiche série : affiche de 240 dp, résumé de 4 lignes.
+    movieDetailPosterWidth = 240.dp,
+    moviePlotLines = 4,
 )

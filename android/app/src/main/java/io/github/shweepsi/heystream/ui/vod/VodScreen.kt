@@ -91,6 +91,7 @@ import io.github.shweepsi.heystream.ui.components.PanelLabel
 import io.github.shweepsi.heystream.ui.components.ParentalPinDialog
 import io.github.shweepsi.heystream.ui.components.PinPurpose
 import io.github.shweepsi.heystream.ui.components.PosterCard
+import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_GAP
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_LINES
 import io.github.shweepsi.heystream.ui.components.posterTitleStyle
 import io.github.shweepsi.heystream.ui.components.settled
@@ -384,7 +385,7 @@ private fun CategoriesPanel(
 }
 
 /** Marge intérieure du panneau de verre des catégories. */
-private val CATEGORIES_GLASS_PADDING = 16.dp
+private val CATEGORIES_GLASS_PADDING = 10.dp
 
 /** Place du contour de focus, tracé hors de l'élément (HsSurface). */
 private val FOCUS_RING_ROOM = 4.dp
@@ -646,8 +647,7 @@ private fun PosterItem(
 /** Affiche pas encore lue : même place, rien d'activable. */
 @Composable
 private fun PosterPlaceholder() {
-    val dimens = Hs.dimens
-    Column(verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 8.dp else 10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(POSTER_TITLE_GAP)) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -659,19 +659,27 @@ private fun PosterPlaceholder() {
     }
 }
 
-/** Nom de la catégorie, et dessous le nombre de titres (« 214 films »). */
+/**
+ * Nom de la catégorie, et à sa droite, sur la même ligne, le nombre de
+ * titres (« 214 films ») : une seule ligne d'en-tête, la place va aux affiches.
+ */
 @Composable
 private fun GridHeader(title: String, count: Long?, section: Section, modifier: Modifier) {
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
             .padding(bottom = 15.dp - GRID_EDGE),
+        horizontalArrangement = Arrangement.spacedBy(Hs.dimens.gapSmall),
     ) {
+        // Nom long : il s'abrège, le nombre de titres reste lisible.
         Text(
             text = title,
-            style = Hs.type.headline,
+            style = Hs.type.title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .alignByBaseline(),
         )
         // Liste vide : son explication suffit, pas de « 0 film ».
         if (count != null && count > 0) {
@@ -686,6 +694,7 @@ private fun GridHeader(title: String, count: Long?, section: Section, modifier: 
                 style = Hs.type.small,
                 color = Hs.colors.textSecondary,
                 maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
             )
         }
     }

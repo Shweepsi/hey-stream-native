@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -102,14 +103,16 @@ internal fun DetailFrame(imageUrl: String?, sectionTitle: String, onBack: () -> 
 
 /**
  * Affiche à gauche (coins de l'affiche, filet du verre), contenu défilant à
- * droite. L'affiche se réduit sur un écran bas (téléphone en paysage) pour
- * rester entière.
+ * droite. L'affiche, large de [posterWidth] au plus, se réduit sur un écran
+ * bas (téléphone en paysage, tablette en fenêtre) pour rester entière, en
+ * gardant le 2:3 ; [body] reçoit sa hauteur (`posterHeight`).
  */
 @Composable
 internal fun PosterLayout(
     image: String?,
     fallbackIcon: ImageVector,
-    body: @Composable (modifier: Modifier, contentPadding: PaddingValues, compact: Boolean) -> Unit,
+    posterWidth: Dp = Hs.dimens.detailPosterWidth,
+    body: @Composable (modifier: Modifier, contentPadding: PaddingValues, compact: Boolean, posterHeight: Dp) -> Unit,
 ) {
     val dimens = Hs.dimens
     val horizontal = if (dimens.isTv) DetailLayout.tvHorizontal else dimens.screenHorizontal
@@ -119,7 +122,7 @@ internal fun PosterLayout(
     val posterEdge = Hs.colors.glassBorder
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val byHeight: Dp = (maxHeight - vertical * 2) * (2f / 3f)
-        val posterWidth = min(dimens.detailPosterWidth, byHeight).coerceAtLeast(96.dp)
+        val shownWidth = min(posterWidth, byHeight).coerceAtLeast(96.dp)
         val compact = maxHeight < COMPACT_HEIGHT
         Row(
             Modifier
@@ -132,7 +135,7 @@ internal fun PosterLayout(
                 fallback = fallbackIcon,
                 modifier = Modifier
                     .padding(vertical = vertical)
-                    .width(posterWidth)
+                    .width(shownWidth)
                     .aspectRatio(2f / 3f)
                     .clip(posterShape)
                     .imageEdge(posterShape, posterEdge),
@@ -144,6 +147,7 @@ internal fun PosterLayout(
                 PaddingValues(top = vertical, bottom = vertical, end = horizontal),
                 // Écran bas (téléphone en paysage) : résumé raccourci, boutons visibles.
                 compact,
+                shownWidth * 1.5f,
             )
         }
     }
@@ -151,14 +155,22 @@ internal fun PosterLayout(
 
 /**
  * Carte de verre d'une fiche, sur toute la largeur de la colonne : elle
- * floute l'ambiance derrière elle. [spacing] sépare ses blocs.
+ * floute l'ambiance derrière elle. [spacing] sépare ses blocs. [minHeight] :
+ * hauteur minimale de la carte (celle de l'affiche, fiche film) ; un contenu
+ * plus haut l'agrandit, jamais rogné.
  */
 @Composable
-internal fun DetailCard(spacing: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun DetailCard(
+    spacing: Dp,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = Dp.Unspecified,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     GlassSurface(modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = minHeight)
                 .padding(detailCardPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
@@ -166,9 +178,13 @@ internal fun DetailCard(spacing: Dp, modifier: Modifier = Modifier, content: @Co
     }
 }
 
-/** Titre, ligne d'infos (seulement les champs fournis) et résumé (4 lignes au plus). */
+/**
+ * Titre, ligne d'infos (seulement les champs fournis) et résumé ([plotLines]
+ * lignes au plus : 4 par défaut, 6 sur la fiche film à la TV et sur tablette ;
+ * 2 sur un écran bas).
+ */
 @Composable
-internal fun DetailHeaderBlock(header: DetailHeader, modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun DetailHeaderBlock(header: DetailHeader, modifier: Modifier = Modifier, compact: Boolean = false, plotLines: Int = 4) {
     val dimens = Hs.dimens
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 9.dp else 10.dp)) {
         Text(
@@ -184,7 +200,7 @@ internal fun DetailHeaderBlock(header: DetailHeader, modifier: Modifier = Modifi
             Text(
                 text = plot,
                 style = Hs.type.bodyLarge,
-                maxLines = if (compact) 2 else 4,
+                maxLines = if (compact) 2 else plotLines,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(top = if (dimens.isTv) 9.dp else if (compact) 0.dp else 6.dp)

@@ -218,7 +218,7 @@ fun PosterCard(
     } else {
         title
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 8.dp else 10.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(POSTER_TITLE_GAP)) {
         HsSurface(
             onClick = onClick,
             onLongClick = onLongClick,
@@ -269,6 +269,9 @@ fun PosterCard(
  * se distingue du III.
  */
 const val POSTER_TITLE_LINES = 2
+
+/** Écart entre une affiche et son titre, à la TV comme au doigt (passe de densité). */
+val POSTER_TITLE_GAP = 6.dp
 
 @Composable
 fun posterTitleStyle(): TextStyle = if (Hs.dimens.isTv) Hs.type.small else Hs.type.body
