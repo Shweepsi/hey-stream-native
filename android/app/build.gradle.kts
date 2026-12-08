@@ -243,6 +243,15 @@ android {
                 // bloqué pour les suivants. Deux JVM à la fois.
                 test.forkEvery = 1
                 test.maxParallelForks = 2
+                // Pas d'outils en local : la CI est le seul endroit où les tests tournent,
+                // son journal doit donner l'exception complète d'un test en échec.
+                test.testLogging {
+                    events(org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED)
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showExceptions = true
+                    showCauses = true
+                    showStackTraces = true
+                }
                 // Miroir de Maven Central pour les fichiers d'Android de Robolectric
                 // (propriété `robolectric.repo` de ~/.gradle/gradle.properties).
                 providers.gradleProperty("robolectric.repo").orNull?.let {
