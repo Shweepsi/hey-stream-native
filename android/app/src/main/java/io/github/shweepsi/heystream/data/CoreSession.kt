@@ -86,6 +86,13 @@ class CoreSession(
     val userDataVersion: StateFlow<Long> = _userDataVersion.asStateFlow()
 
     /**
+     * Nombre de connexions réussies ([signIn]) : change aussi quand on change
+     * de compte sans quitter l'état [SessionState.Ready].
+     */
+    private val _signIns = MutableStateFlow(0L)
+    val signIns: StateFlow<Long> = _signIns.asStateFlow()
+
+    /**
      * Ouvre la session dans la portée de l'app : une activité recréée
      * (changement de langue) pendant l'ouverture ne l'interrompt pas.
      */
@@ -149,6 +156,7 @@ class CoreSession(
         Telemetry.event("sign_in", "ok" to true)
         _account.value = result
         _state.value = SessionState.Ready
+        _signIns.update { it + 1 }
         _catalogVersion.update { it + 1 }
         _userDataVersion.update { it + 1 }
         refreshInBackground(force = false)

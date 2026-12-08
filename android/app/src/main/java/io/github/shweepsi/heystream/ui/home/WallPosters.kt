@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,13 +27,18 @@ class WallPosters(
     private val unlocked: suspend () -> Boolean,
     private val latest: suspend (Section, Int) -> List<CatalogItem>,
 ) {
-    /** Lit le cœur de [session] ; oublie les affiches dès que la session n'est plus prête. */
+    /** Lit le cœur de [session] ; oublie les affiches dès que la session n'est plus prête ou change de compte. */
     constructor(session: CoreSession, scope: CoroutineScope) : this(
         unlocked = { session.withCore { it.isParentalUnlocked() } },
         latest = { section, limit -> session.withCore { it.latest(section, 0u, limit.toUInt()) } },
     ) {
         scope.launch {
             session.state.collect { state -> if (state != SessionState.Ready) reset() }
+        }
+        // Changement de compte sans quitter Ready (« Modifier l'adresse du serveur ») ;
+        // pas au démarrage : la première lecture n'est pas jetée.
+        scope.launch {
+            session.signIns.drop(1).collect { reset() }
         }
     }
 
