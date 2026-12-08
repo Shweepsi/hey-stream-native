@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -45,17 +44,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -408,7 +412,13 @@ private fun GridPane(
 ) {
     val selected = state.selectedCategory
     // Sur TV, [edge] laisse la place de l'agrandissement au focus, en haut aussi.
-    val gridPadding = PaddingValues(start = edge, end = edge, top = if (Hs.isTv) edge else Hs.dimens.screenVertical, bottom = bottom)
+    // En bas, la hauteur du fondu en plus : la dernière rangée et ses titres remontent au-dessus.
+    val gridPadding = PaddingValues(
+        start = edge,
+        end = edge,
+        top = if (Hs.isTv) edge else Hs.dimens.screenVertical,
+        bottom = bottom + GRID_FADE_HEIGHT,
+    )
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
             when {
@@ -458,22 +468,31 @@ private fun GridPane(
                 }
             }
         }
-        // Bas de la grille : les affiches s'effacent dans le fond. Dessiné
-        // seulement : ni focus, ni appui.
-        val background = Hs.colors.background
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(GRID_FADE_HEIGHT)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = GRID_FADE_ALPHA)))),
-        )
     }
 }
 
-/** Fondu du bas de la grille vers le fond. */
+/** Fondu du bas de la grille : les affiches deviennent transparentes sur cette hauteur. */
 private val GRID_FADE_HEIGHT = 64.dp
-private const val GRID_FADE_ALPHA = 0.92f
+
+/**
+ * Bas de la grille : son propre contenu s'efface vers le transparent sur
+ * [GRID_FADE_HEIGHT] (masque d'opacité dans une couche hors écran), le vrai
+ * fond se voit à travers ; aucun rectangle posé dessus. Dessiné seulement :
+ * ni focus, ni appui.
+ */
+private fun Modifier.fadeOutBottom(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val fade = GRID_FADE_HEIGHT.toPx().coerceAtMost(size.height)
+            val top = size.height - fade
+            drawRect(
+                brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = top, endY = size.height),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
 
 private fun LazyGridScope.itemsIndexedList(items: List<PosterUi>, poster: @Composable (PosterUi, Int) -> Unit) {
     items(items.size, key = { items[it].id }, contentType = { POSTER }) { index -> poster(items[index], index) }
@@ -572,7 +591,7 @@ private fun PosterGrid(
         horizontalArrangement = Arrangement.spacedBy(dimens.posterGapHorizontal),
         verticalArrangement = Arrangement.spacedBy(dimens.posterGapVertical),
         // Retour depuis les catégories : la dernière affiche focalisée.
-        modifier = modifier.focusRestorer(),
+        modifier = modifier.fadeOutBottom().focusRestorer(),
         content = content,
     )
 }
