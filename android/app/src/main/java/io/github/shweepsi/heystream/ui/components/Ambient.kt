@@ -1,6 +1,7 @@
 package io.github.shweepsi.heystream.ui.components
 
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -152,18 +153,22 @@ private suspend fun loadAmbient(context: PlatformContext, url: String): ImageBit
 /**
  * Fond d'ambiance : les halos ([AuroraBackground]), et par-dessus l'affiche
  * [imageUrl] réduite, floutée et assombrie ([ambientBitmap]), étirée plein
- * cadre, en fondu de 300 ms (aucun sans animations). Image absente du cache
- * ou illisible : les halos seuls, sans voile. L'image est recouverte d'un voile
- * du fond, de [dimTop] en haut à [dimBottom] en bas, qui se fond avec elle.
- * Décoratif : rien pour le lecteur d'écran.
+ * cadre, en fondu de 300 ms (aucun sans animations, ni avant Android
+ * 12L : [decorMoves]). Image absente du cache ou illisible : les halos seuls, sans
+ * voile. L'image est recouverte d'un voile du fond, de [dimTop] en haut à
+ * [dimBottom] en bas, qui se fond avec elle. Chaque nouvelle ambiance
+ * redessine la source du flou ([LocalBackdropRedraw]). Décoratif : rien pour
+ * le lecteur d'écran.
  */
 @Composable
 fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val animations = rememberAnimationsEnabled()
+    val moves = decorMoves(Build.VERSION.SDK_INT, rememberAnimationsEnabled())
+    val redraw = LocalBackdropRedraw.current
     var ambient by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(imageUrl, context) {
         ambient = if (imageUrl.isNullOrBlank()) null else loadAmbient(context, imageUrl)
+        redraw()
     }
     val background = Hs.colors.background
     val veil = remember(background, dimTop, dimBottom) {
@@ -171,24 +176,33 @@ fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier
     }
     Box(modifier.fillMaxSize()) {
         AuroraBackground(Modifier.matchParentSize())
-        Crossfade(
-            targetState = ambient,
-            animationSpec = tween(if (animations) CROSSFADE_MILLIS else 0),
-            modifier = Modifier.matchParentSize(),
-            label = "ambient",
-        ) { bitmap ->
-            // Le voile va avec l'image et se fond avec elle : sans image, les halos restent entiers.
-            if (bitmap != null) {
-                Box(Modifier.fillMaxSize()) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                    Box(Modifier.matchParentSize().background(veil))
-                }
-            }
+        if (moves) {
+            Crossfade(
+                targetState = ambient,
+                animationSpec = tween(CROSSFADE_MILLIS),
+                modifier = Modifier.matchParentSize(),
+                label = "ambient",
+            ) { bitmap -> AmbientImage(bitmap, veil) }
+        } else {
+            // Sans fondu : l'image change en une fois, sans couche animée que le flou ne suivrait pas.
+            Box(Modifier.matchParentSize()) { AmbientImage(ambient, veil) }
+        }
+    }
+}
+
+/** L'image d'ambiance et son voile ; sans image, rien : les halos restent entiers. */
+@Composable
+private fun AmbientImage(bitmap: ImageBitmap?, veil: Brush) {
+    // Le voile va avec l'image et se fond avec elle.
+    if (bitmap != null) {
+        Box(Modifier.fillMaxSize()) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(Modifier.matchParentSize().background(veil))
         }
     }
 }

@@ -29,6 +29,16 @@ class PosterWallTest {
         assertEquals(WALL_STILL_DRIFT, wallDrift(loop = 0.7f, animations = false)); assertEquals(0.7f, wallDrift(0.7f, true))
     }
 
+    /** Sous Android 12L, le verre ne suivrait pas un décor qui bouge : mur fixe, ambiance sans fondu. */
+    @Test fun theDecorMovesOnlyFromAndroid12L() {
+        assertEquals(false, decorMoves(sdk = 30, animations = true))
+        assertEquals(false, decorMoves(sdk = 31, animations = true))
+        assertEquals(true, decorMoves(sdk = 32, animations = true))
+        assertEquals(true, decorMoves(sdk = 35, animations = true))
+        assertEquals(false, decorMoves(sdk = 35, animations = false))
+        assertEquals(false, decorMoves(sdk = 30, animations = false))
+    }
+
     @Test fun anEmptyWallComposes() {
         compose.setContent { HeyStreamTheme(isTv = true) { AppBackdrop(decor = { PosterWall(emptyList()); WallVeil() }) { Text("Accueil") } } }
         compose.onNodeWithText("Accueil").assertIsDisplayed()

@@ -1,5 +1,6 @@
 package io.github.shweepsi.heystream.ui.components
 
+import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -59,13 +60,15 @@ internal fun wallDrift(loop: Float, animations: Boolean): Float = if (animations
  * défile lentement (une colonne sur deux monte, l'autre descend). Chaque case
  * est une affiche dessinée, recouverte de l'image de [posters] si elle est déjà
  * dans le cache ; une liste plus courte que le mur se répète. La dérive n'est
- * lue qu'à la mise en place des couches : rien ne se recompose. Décoratif :
- * rien pour le lecteur d'écran.
+ * lue qu'à la mise en place des couches : rien ne se recompose. Fixe avant
+ * Android 12L ([decorMoves]), où chaque image chargée redessine la source du
+ * flou ([LocalBackdropRedraw]). Décoratif : rien pour le lecteur d'écran.
  */
 @Composable
 fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
-    val animations = rememberAnimationsEnabled()
-    val loop: State<Float>? = if (animations) {
+    // Fixe sans animations, et avant Android 12L (voir [decorMoves]).
+    val moves = decorMoves(Build.VERSION.SDK_INT, rememberAnimationsEnabled())
+    val loop: State<Float>? = if (moves) {
         rememberInfiniteTransition(label = "poster-wall").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -75,6 +78,7 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
     } else {
         null
     }
+    val redraw = LocalBackdropRedraw.current
     val context = LocalContext.current
     val requests = remember(posters, context) { posters.map { wallRequest(context, it) } }
     BoxWithConstraints(modifier.clipToBounds()) {
@@ -101,7 +105,7 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
                         .graphicsLayer {
                             // Une boucle fait glisser la colonne de ROWS cases : la reprise ne se voit pas.
                             val travel = period.toPx() * ROWS
-                            val drift = wallDrift(loop?.value ?: 0f, animations)
+                            val drift = wallDrift(loop?.value ?: 0f, moves)
                             translationY = if (rising) (drift - 1f) * travel else -drift * travel
                         },
                     verticalArrangement = Arrangement.spacedBy(WallGap),
@@ -111,6 +115,7 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
                         WallCell(
                             fill = Fills[(column * 3 + row % ROWS) % Fills.size],
                             request = if (requests.isEmpty()) null else requests[cell % requests.size],
+                            onLoaded = redraw,
                             modifier = Modifier.size(tileWidth, tileHeight),
                         )
                     }
@@ -122,7 +127,7 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
 
 /** Une case : l'affiche dessinée, et par-dessus l'image si le cache l'a. */
 @Composable
-private fun WallCell(fill: Brush, request: ImageRequest?, modifier: Modifier) {
+private fun WallCell(fill: Brush, request: ImageRequest?, onLoaded: () -> Unit, modifier: Modifier) {
     Box(
         modifier
             .clip(PosterShape)
@@ -132,6 +137,7 @@ private fun WallCell(fill: Brush, request: ImageRequest?, modifier: Modifier) {
             AsyncImage(
                 model = request,
                 contentDescription = null,
+                onSuccess = { onLoaded() },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
             )
