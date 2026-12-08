@@ -92,7 +92,6 @@ import io.github.shweepsi.heystream.ui.home.Subscription
 import io.github.shweepsi.heystream.ui.home.needsAttention
 import io.github.shweepsi.heystream.ui.home.text
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.update.buttonInert
 import io.github.shweepsi.heystream.ui.update.updateButtonLabel
@@ -225,40 +224,40 @@ fun SettingsContent(
         runCatching { sectionFocus.getValue(state.section).requestFocus() }
     }
     AppBackdrop(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
-        if (!isTv) HsTopBar(stringResource(R.string.settings_title), actions::back)
-        Row(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .windowInsetsPadding(BelowTopBar)
-                .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical, bottom = dimens.screenVertical),
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) 30.dp else dimens.gapLarge),
-        ) {
-            SectionList(
-                selected = state.section,
-                focus = sectionFocus,
-                onSelect = actions::select,
-            )
-            GlassSurface(
+        Column(Modifier.fillMaxSize()) {
+            if (!isTv) HsTopBar(stringResource(R.string.settings_title), actions::back)
+            Row(
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .onFocusChanged { contentFocused = it.hasFocus },
+                    .fillMaxWidth()
+                    .windowInsetsPadding(BelowTopBar)
+                    .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical, bottom = dimens.screenVertical),
+                horizontalArrangement = Arrangement.spacedBy(if (isTv) 30.dp else dimens.gapLarge),
             ) {
-              Box(Modifier.fillMaxSize().padding(if (isTv) 14.dp else 16.dp)) {
-                when (state.section) {
-                    SettingsSection.HiddenCategories -> HiddenCategoriesPane(state.categories, actions)
-                    SettingsSection.Parental -> ParentalPane(state.parental, actions)
-                    SettingsSection.Language -> LanguagePane(language, state.trackPreference, actions)
-                    SettingsSection.Catalog -> CatalogPane(state.catalog, actions)
-                    SettingsSection.Subscription -> SubscriptionPane(state.account, state.signingOut, actions)
-                    SettingsSection.About -> AboutPane(appVersion, state.coreVersion, crashReports, update, autoUpdate, devTools, actions)
+                SectionList(
+                    selected = state.section,
+                    focus = sectionFocus,
+                    onSelect = actions::select,
+                )
+                GlassSurface(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .onFocusChanged { contentFocused = it.hasFocus },
+                ) {
+                    Box(Modifier.fillMaxSize().padding(if (isTv) 14.dp else 16.dp)) {
+                        when (state.section) {
+                            SettingsSection.HiddenCategories -> HiddenCategoriesPane(state.categories, actions)
+                            SettingsSection.Parental -> ParentalPane(state.parental, actions)
+                            SettingsSection.Language -> LanguagePane(language, state.trackPreference, actions)
+                            SettingsSection.Catalog -> CatalogPane(state.catalog, actions)
+                            SettingsSection.Subscription -> SubscriptionPane(state.account, state.signingOut, actions)
+                            SettingsSection.About -> AboutPane(appVersion, state.coreVersion, crashReports, update, autoUpdate, devTools, actions)
+                        }
+                    }
                 }
-              }
             }
         }
-    }
     }
 }
 
@@ -271,30 +270,30 @@ private fun SectionList(
     val dimens = Hs.dimens
     val focusManager = LocalFocusManager.current
     GlassSurface(Modifier.width(if (dimens.isTv) 210.dp else 240.dp).fillMaxHeight()) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .focusRestorer(focus.getValue(selected))
-            .verticalScroll(rememberScrollState())
-            .padding(if (dimens.isTv) 8.dp else 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 3.dp else 4.dp),
-    ) {
-        if (dimens.isTv) PanelLabel(stringResource(R.string.settings_title))
-        SettingsSection.entries.forEach { section ->
-            CategoryRow(
-                name = stringResource(section.title),
-                icon = section.icon,
-                selected = section == selected,
-                onClick = {
-                    onSelect(section)
-                    if (dimens.isTv) focusManager.moveFocus(FocusDirection.Right)
-                },
-                modifier = Modifier
-                    .focusRequester(focus.getValue(section))
-                    .onFocusChanged { if (it.isFocused) onSelect(section) },
-            )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .focusRestorer(focus.getValue(selected))
+                .verticalScroll(rememberScrollState())
+                .padding(if (dimens.isTv) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 3.dp else 4.dp),
+        ) {
+            if (dimens.isTv) PanelLabel(stringResource(R.string.settings_title))
+            SettingsSection.entries.forEach { section ->
+                CategoryRow(
+                    name = stringResource(section.title),
+                    icon = section.icon,
+                    selected = section == selected,
+                    onClick = {
+                        onSelect(section)
+                        if (dimens.isTv) focusManager.moveFocus(FocusDirection.Right)
+                    },
+                    modifier = Modifier
+                        .focusRequester(focus.getValue(section))
+                        .onFocusChanged { if (it.isFocused) onSelect(section) },
+                )
+            }
         }
-    }
     }
 }
 
@@ -528,7 +527,7 @@ private fun SwitchMark(checked: Boolean) {
         Modifier
             .size(width, height)
             .clip(CircleShape)
-            .background(if (checked) colors.primary else colors.surface2)
+            .background(if (checked) colors.primaryFill else colors.surface2)
             .border(1.5.dp, if (checked) colors.primary else colors.textSecondary, CircleShape)
             .padding(inset),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
@@ -609,7 +608,7 @@ private fun StatusLine(icon: ImageVector, text: String, bold: Boolean = true, al
         horizontalArrangement = Arrangement.spacedBy(if (dimens.isTv) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = if (alert) HsColors.Alert else Hs.colors.text, modifier = Modifier.size(dimens.icon))
+        Icon(icon, contentDescription = null, tint = if (alert) Hs.colors.error else Hs.colors.text, modifier = Modifier.size(dimens.icon))
         Text(
             text = text,
             style = if (bold) Hs.type.itemTitle else Hs.type.body,
@@ -778,7 +777,7 @@ private fun ResultLine(result: SectionResult) {
                 else -> Lucide.CircleCheck
             },
             contentDescription = null,
-            tint = if (result.outcome == RefreshOutcome.Failed) HsColors.Alert else Hs.colors.text,
+            tint = if (result.outcome == RefreshOutcome.Failed) Hs.colors.error else Hs.colors.text,
             modifier = Modifier.size(dimens.icon),
         )
         Text(
@@ -805,7 +804,7 @@ private fun SubscriptionPane(ui: AccountUi, signingOut: Boolean, actions: Settin
             Text(
                 text = subscription.text(),
                 style = if (alert) Hs.type.body.copy(fontWeight = FontWeight.Bold) else Hs.type.body,
-                color = if (alert) HsColors.Alert else Hs.colors.text,
+                color = if (alert) Hs.colors.error else Hs.colors.text,
             )
         }
         if (ui.maxConnections != null) {

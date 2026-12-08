@@ -224,7 +224,7 @@ fun VodContent(
                             .fillMaxHeight(),
                     ) {
                         PanelLabel(title)
-                        categories(Modifier.weight(1f), PaddingValues(top = FOCUS_RING_ROOM, bottom = dimens.screenVertical))
+                        categories(Modifier.weight(1f).padding(bottom = dimens.screenVertical), PaddingValues(top = FOCUS_RING_ROOM, bottom = dimens.screenVertical))
                     }
                     Spacer(Modifier.width(dimens.gapLarge - GRID_EDGE))
                     grid(

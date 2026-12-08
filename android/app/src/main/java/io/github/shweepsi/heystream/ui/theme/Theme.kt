@@ -87,11 +87,11 @@ fun HeyStreamTheme(
         onPrimary = colors.background,
         background = colors.background,
         onBackground = colors.text,
-        surface = colors.surface,
+        surface = colors.glassFillFallback,
         onSurface = colors.text,
         surfaceVariant = colors.surface2,
         onSurfaceVariant = colors.textSecondary,
-        surfaceContainerHigh = colors.surface,
+        surfaceContainerHigh = colors.glassFillFallback,
         outline = colors.separator,
     )
     MaterialTheme(colorScheme = scheme, typography = type.toMaterial()) {

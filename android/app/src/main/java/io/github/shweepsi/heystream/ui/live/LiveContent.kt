@@ -654,7 +654,7 @@ private fun ChannelRow(
                 Icon(
                     Lucide.Heart,
                     contentDescription = stringResource(R.string.favorites),
-                    tint = HsColors.Favorite,
+                    tint = Hs.colors.primary,
                     modifier = Modifier.size(dimens.icon * 0.9f),
                 )
             }

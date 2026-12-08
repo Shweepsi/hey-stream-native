@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.Color
 @Immutable
 data class HsColors(
     val background: Color,
-    /** Transitoire : égal à [glassFillFallback], retiré avec les anciennes surfaces. */
-    val surface: Color,
     /** Puces, champs, boutons secondaires, élément sélectionné (TV). */
     val surface2: Color,
     val separator: Color,
@@ -40,15 +38,6 @@ data class HsColors(
     val focusEdge: Color,
 ) {
     companion object {
-        /** Contour de focus de la télécommande et du champ actif. */
-        val Focus = Color(0xFF8EC1FF)
-
-        /** Erreur, abonnement expiré ou bientôt expiré. */
-        val Alert = Color(0xFFFF8A80)
-
-        /** Cœur des favoris. */
-        val Favorite = Color(0xFF4F9CF7)
-
         /**
          * Sur une image ou une vidéo, hors thème : badge « EN DIRECT », barre
          * de progression et coche « vu » d'une affiche.
@@ -68,7 +57,6 @@ private val GlassFallback = Color(0xFF1B1B22).copy(alpha = 0.88f)
 
 val DarkColors = HsColors(
     background = Color(0xFF0C0C0F),
-    surface = GlassFallback,
     surface2 = Color.White.copy(alpha = 0.16f),
     separator = Color.White.copy(alpha = 0.14f),
     text = Color(0xFFF5F5F8),

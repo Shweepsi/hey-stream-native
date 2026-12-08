@@ -8,9 +8,83 @@ décide du contenu des écrans, ce document de leur apparence.
 ## Habillage verre (branche d’essai)
 
 Spec : `docs/superpowers/specs/2026-12-07-habillage-verre-design.md`. Sur la
-branche `feat/habillage-verre`, elle remplace « Couleurs », « Formes et
+branche `feat/habillage-verre`, cette section remplace « Couleurs », « Formes et
 icônes » et « Focus et sélection » ci-dessous. Hors de cette branche, rien ne
-change.
+change. Les règles de performance de `docs/MATERIEL.md` y sont levées.
+
+### Jetons (`ui/theme/Colors.kt`)
+
+Thème toujours sombre.
+
+| Jeton | Valeur | Rôle |
+|---|---|---|
+| `background` | `#0C0C0F` | fond |
+| `surface2` | blanc à 16 % | puces, champs, élément sélectionné (TV) |
+| `separator` | blanc à 14 % | séparateurs |
+| `text` | `#F5F5F8` | texte |
+| `textSecondary` | `#F5F5F8` à 72 % | texte secondaire |
+| `primary` | `#4F9CF7` | texte et icônes actifs, cœur des favoris |
+| `primaryFill` / `primaryFillEnd` | `#2E74DB` / `#2462C8` | dégradé du bouton principal, interrupteur allumé |
+| `onPrimary` | blanc | texte sur `primaryFill` |
+| `glassFill` | blanc à 9 % | verre |
+| `glassFillFallback` | `#1B1B22` à 88 % | verre sans flou |
+| `glassBorder` | blanc à 20 % | bordure du verre |
+| `glassHighlight` | blanc à 42 % | reflet du haut |
+| `chromeFill` | `#101015` à 68 % | barres et bandeaux posés sur le contenu |
+| `accent` | `#7C5CFF` | halos |
+| `error` / `success` / `warning` | `#FF8A80` / `#5FD49A` / `#F2B65A` | états |
+| `focusEdge` | `#8EC1FF` | liseré de focus |
+
+Sur une image ou une vidéo, hors thème (`HsColors.OnMedia` `#F4F4F5`,
+`OnMediaText` `#121214`, `MediaScrim` noir à 60 %, `Video` `#0B0B0D`) : badge
+« EN DIRECT », barre de progression, coche « vu », fond du lecteur.
+
+### Formes (`ui/theme/Shapes.kt`)
+
+`Hs.shapes` : `card` 28 dp (panneaux, cartes), `row` 18 dp (lignes),
+`poster` 16 dp (images), `logo` 10 dp (petites images), `pill` (puces, badges,
+champs). `concentric(parentRadius, padding)` donne le rayon d’un élément
+posé dans un autre.
+
+### Verre et flou
+
+- Haze (`LocalHazeState`) floute ce qui est derrière un panneau :
+  `GlassSurface` et `Modifier.glass`. Flou expérimental activé sur Android 11.
+- Sans flou possible (appareil sans `RenderEffect`, ou dans un `Dialog`, où il
+  n’y a pas d’état Haze) : repli opaque, `glassFillFallback`.
+- **Jamais de flou sur la vidéo ni dans les fenêtres modales** : sur la vidéo,
+  `Modifier.chrome` (teinte `chromeFill` et bordure, sans flou).
+
+### Fonds par écran
+
+- **Halos** (`AppBackdrop`, par défaut) : deux halos de couleur sur le fond.
+- **Mur d’affiches** (`PosterWall`, accueil et connexion) : affiches en
+  défilement lent, lues dans le cache seulement, voile par-dessus.
+- **Ambiance** (`AmbientBackdrop`, fiches et grilles) : l’image de l’élément
+  focalisé, floutée, derrière les panneaux ; halos si l’image manque.
+
+### Focus de la télécommande
+
+Liseré clair `focusEdge` et léger halo, agrandissement ×1,06 des affiches
+(supprimé si les animations sont coupées dans le système). `FocusStyle.Glass`
+par défaut, `Ring` pour les éléments sans fond, `Primary` pour le bouton
+principal. Un seul bouton principal par écran.
+
+### Lisibilité : deux décisions du plan
+
+1. Sur le mur d’affiches, le verre prend la teinte `chromeFill` (plus sombre
+   que sur la maquette) avec le flou.
+2. L’image d’ambiance est plafonnée en luminance à **0,13**, pixel par pixel :
+   la teinte reste, les zones claires s’assombrissent.
+
+Contraste du texte ≥ 4,5:1 sur son fond ; indicateur d’état ≥ 3:1.
+
+### Écarts connus
+
+- Le fondu du bas de la grille est un dégradé, pas un fondu flouté.
+- Sur TV, l’aperçu du Direct est collé en haut de son panneau.
+- Rien n’a été vu sur un appareil : seulement les captures de la CI, qui
+  rendent bien le flou sur l’accueil mais ne remplacent pas un appareil.
 
 ## Principes
 

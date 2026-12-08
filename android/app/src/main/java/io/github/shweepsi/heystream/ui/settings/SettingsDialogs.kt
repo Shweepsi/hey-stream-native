@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +124,7 @@ fun LicensePanel(title: String, subtitle: String, text: String?, onDismiss: () -
     val dimens = Hs.dimens
     val scroll = rememberScrollState()
     val textFocus = remember { FocusRequester() }
-    val shape = RoundedCornerShape(dimens.radius)
+    val shape = Hs.shapes.row
     var focused by remember { mutableStateOf(false) }
     val step = with(LocalDensity.current) { (if (dimens.isTv) 120.dp else 160.dp).toPx() }
     // Télécommande seulement : au doigt, le texte défile sans focus ni contour.

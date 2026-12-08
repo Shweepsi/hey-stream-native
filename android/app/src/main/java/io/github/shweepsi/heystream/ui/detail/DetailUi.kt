@@ -56,7 +56,6 @@ import io.github.shweepsi.heystream.ui.components.ProgressRail
 import io.github.shweepsi.heystream.ui.components.RemoteImage
 import io.github.shweepsi.heystream.ui.components.imageEdge
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
 
@@ -313,7 +312,7 @@ internal fun DetailError(message: String, onRetry: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
-            Icon(Lucide.CircleAlert, contentDescription = null, tint = HsColors.Alert, modifier = Modifier.size(32.dp))
+            Icon(Lucide.CircleAlert, contentDescription = null, tint = Hs.colors.error, modifier = Modifier.size(32.dp))
             Text(stringResource(R.string.detail_unavailable), style = Hs.type.itemTitle, textAlign = TextAlign.Center)
             Text(message, style = Hs.type.body, color = Hs.colors.textSecondary, textAlign = TextAlign.Center)
             HsButton(

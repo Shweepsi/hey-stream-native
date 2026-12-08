@@ -39,7 +39,6 @@ import io.github.shweepsi.heystream.ui.Formats
 import io.github.shweepsi.heystream.ui.currentIs24Hour
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
 import kotlinx.coroutines.delay
@@ -181,7 +180,7 @@ fun MessageState(
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
             if (icon != null) {
-                val tint = if (alert) HsColors.Alert else Hs.colors.textSecondary
+                val tint = if (alert) Hs.colors.error else Hs.colors.textSecondary
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
             }
             Text(title, style = Hs.type.itemTitle, textAlign = TextAlign.Center)

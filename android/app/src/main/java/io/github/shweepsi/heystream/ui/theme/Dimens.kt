@@ -19,10 +19,6 @@ data class HsDimens(
     val gapSmall: Dp,
     val gap: Dp,
     val gapLarge: Dp,
-    /** Coins des tuiles, affiches, boutons, panneaux. */
-    val radius: Dp,
-    /** Coins des petits badges (moitié). */
-    val badgeRadius: Dp,
     /** Contour de focus. */
     val focusBorder: Dp,
     /** Hauteur minimale d'un élément activable. */
@@ -61,8 +57,6 @@ val TvDimens = HsDimens(
     gapSmall = 8.dp,
     gap = 16.dp,
     gapLarge = 24.dp,
-    radius = 12.dp,
-    badgeRadius = 6.dp,
     focusBorder = 2.dp,
     minTouch = 32.dp,
     categoryRowHeight = 34.dp,
@@ -88,8 +82,6 @@ val TouchDimens = HsDimens(
     gapSmall = 8.dp,
     gap = 16.dp,
     gapLarge = 24.dp,
-    radius = 12.dp,
-    badgeRadius = 6.dp,
     focusBorder = 2.dp,
     minTouch = 48.dp,
     categoryRowHeight = 48.dp,

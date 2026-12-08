@@ -6,11 +6,33 @@ Une entrée par version, la plus récente en haut. La version vient de
 
 ## 0.11.0 — 2026-12-07
 
-Habillage verre : l’app prend l’apparence de HeyWatchlist. Branche d’essai.
+Habillage verre : l’app prend l’apparence de HeyWatchlist. **Branche d’essai** :
+les règles de performance de `docs/MATERIEL.md` (Mi Box S 2e génération, 2 Go)
+y sont levées, le flou et les fonds animés ne sont pas ménagés. Rien n’a été
+vu sur un appareil, seulement sur les captures de la CI.
 
-- **Jetons** : nouvelles couleurs (fond `#0C0C0F`, verre, bleu d’accent), formes
-  à grands rayons (`Hs.shapes`), thème toujours sombre ; les captures des
-  tests Roborazzi sont publiées en artefact de la CI.
+- **Jetons et formes** : nouvelles couleurs (fond `#0C0C0F`, verre, bleu
+  d’accent), formes à grands rayons (`Hs.shapes`), thème toujours sombre ; les
+  captures des tests Roborazzi sont publiées en artefact de la CI.
+- **Composants** : panneaux de verre floutés, boutons (un principal en
+  dégradé bleu par écran), lignes et cartes au focus clair de la télécommande,
+  affiches arrondies, badges, rails de progression et logos de chaînes
+  refaits ; l’interrupteur allumé est plus lisible.
+- **Accueil** : un mur d’affiches en défilement lent derrière des panneaux de
+  verre teintés sombres, et des halos de couleur quand il n’y a pas d’affiche.
+- **Films et Séries** : catégories dans un panneau de verre, grille d’affiches
+  au-dessus d’une ambiance tirée de l’affiche focalisée (floutée, assombrie
+  pour rester lisible).
+- **Fiches** : ambiance de l’affiche en fond, résumé et boutons sur du verre ;
+  le bouton « Lecture » est le bouton principal.
+- **Direct** : chaînes, catégories et aperçu sur du verre ; sur l’aperçu vidéo,
+  des bandeaux translucides sans flou.
+- **Lecteur** : commandes et barres sur fond translucide sans flou, jamais de
+  flou sur la vidéo.
+- **Connexion et recherche** : mur d’affiches derrière le formulaire de
+  connexion, champs en pastille, recherche sur verre.
+- **Réglages et fenêtres modales** : rubriques et contenu sur du verre ;
+  fenêtres modales sur un verre presque opaque (pas de flou dans un dialogue).
 
 ## 0.10.0 — 2026-12-01
 
