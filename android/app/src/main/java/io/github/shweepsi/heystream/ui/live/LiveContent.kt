@@ -1,6 +1,5 @@
 package io.github.shweepsi.heystream.ui.live
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -42,14 +40,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -70,7 +66,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,10 +75,12 @@ import androidx.paging.compose.itemContentType
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.core.CatalogItem
 import io.github.shweepsi.heystream.ui.Formats
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.CategoryRow
 import io.github.shweepsi.heystream.ui.components.ChannelLogo
 import io.github.shweepsi.heystream.ui.components.Clock
 import io.github.shweepsi.heystream.ui.components.FocusScale
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.HsTopBar
 import io.github.shweepsi.heystream.ui.components.LoadingState
@@ -92,6 +89,7 @@ import io.github.shweepsi.heystream.ui.components.MessageState
 import io.github.shweepsi.heystream.ui.components.PanelBackHeader
 import io.github.shweepsi.heystream.ui.components.PanelLabel
 import io.github.shweepsi.heystream.ui.components.ProgressRail
+import io.github.shweepsi.heystream.ui.components.chrome
 import io.github.shweepsi.heystream.ui.components.marqueeWhen
 import io.github.shweepsi.heystream.ui.components.rememberNow
 import io.github.shweepsi.heystream.ui.currentIs24Hour
@@ -124,133 +122,135 @@ fun LiveContent(
     val dimens = Hs.dimens
     val isTv = dimens.isTv
     val fullscreen by rememberUpdatedState(state.fullscreen)
-    BoxWithConstraints(
-        modifier
-            .fillMaxSize()
-            .background(Hs.colors.background)
-            // Plein écran à la télécommande : pas de zapping ; OK, haut et bas montrent le bandeau.
-            .onPreviewKeyEvent { event -> fullscreen && fullscreenKey(event, actions) },
-    ) {
-        val direction = LocalLayoutDirection.current
-        val insets = WindowInsets.safeDrawing.asPaddingValues()
-        val start = insets.calculateStartPadding(direction)
-        val end = insets.calculateEndPadding(direction)
-        val top = insets.calculateTopPadding()
-        val bottom = insets.calculateBottomPadding()
-        val layout = remember(maxWidth, maxHeight, start, end, top, bottom, isTv, dimens) {
-            liveLayout(
-                isTv = isTv,
-                width = maxWidth - start - end,
-                height = maxHeight - top - bottom,
-                categories = dimens.categoriesPanelWidth,
-                channels = dimens.channelsPanelWidth,
-                margin = dimens.screenHorizontal,
-                marginVertical = dimens.screenVertical,
-                gap = dimens.gap,
-            )
-        }
-        val categories = state.categories
-        val showPanels = categories is CategoriesUi.Ready && !categories.catalogEmpty
-
-        // Télécommande : « Réessayer » d'un écran d'erreur ou de catalogue vide a le focus.
-        val rootAction = remember { FocusRequester() }
-        val actionShown = when {
-            categories is CategoriesUi.Failed -> 1
-            categories is CategoriesUi.Ready && !showPanels && !state.downloading -> 2
-            else -> 0
-        }
-        LaunchedEffect(actionShown) {
-            if (!isTv || actionShown == 0) return@LaunchedEffect
-            withFrameNanos { }
-            runCatching { rootAction.requestFocus() }
-        }
-
-        Column(Modifier.fillMaxSize()) {
-            // Au doigt, pas de barre du haut : retour en tête des catégories. Sans
-            // panneaux (erreur, catalogue vide), la barre revient pour le retour.
-            if (!isTv && !showPanels) {
-                HsTopBar(
-                    title = stringResource(R.string.live_title),
-                    onBack = onBack,
-                    actions = { Clock(showDate = false) },
+    // Fond à halos, source du flou des panneaux ; le lecteur, posé par-dessus, n'est jamais flouté.
+    AppBackdrop(modifier) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                // Plein écran à la télécommande : pas de zapping ; OK, haut et bas montrent le bandeau.
+                .onPreviewKeyEvent { event -> fullscreen && fullscreenKey(event, actions) },
+        ) {
+            val direction = LocalLayoutDirection.current
+            val insets = WindowInsets.safeDrawing.asPaddingValues()
+            val start = insets.calculateStartPadding(direction)
+            val end = insets.calculateEndPadding(direction)
+            val top = insets.calculateTopPadding()
+            val bottom = insets.calculateBottomPadding()
+            val layout = remember(maxWidth, maxHeight, start, end, top, bottom, isTv, dimens) {
+                liveLayout(
+                    isTv = isTv,
+                    width = maxWidth - start - end,
+                    height = maxHeight - top - bottom,
+                    categories = dimens.categoriesPanelWidth,
+                    channels = dimens.channelsPanelWidth,
+                    margin = dimens.screenHorizontal,
+                    marginVertical = dimens.screenVertical,
+                    gap = dimens.gap,
                 )
             }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(start = start, end = end, top = if (isTv || showPanels) top else 0.dp, bottom = bottom),
-            ) {
-                when {
-                    categories is CategoriesUi.Loading -> LoadingState()
-                    categories is CategoriesUi.Failed -> MessageState(
-                        title = categories.error.resolve(),
-                        icon = Lucide.CircleAlert,
-                        alert = true,
-                        action = stringResource(R.string.retry),
-                        onAction = actions::onReloadCategories,
-                        modifier = Modifier.focusRequester(rootAction),
-                    )
-                    !showPanels && state.downloading -> MessageState(
-                        title = stringResource(R.string.catalog_downloading),
-                        icon = Lucide.RefreshCw,
-                    )
-                    !showPanels -> MessageState(
-                        title = stringResource(R.string.catalog_empty),
-                        message = stringResource(R.string.catalog_empty_message),
-                        action = stringResource(R.string.retry),
-                        onAction = actions::onRefreshCatalog,
-                        modifier = Modifier.focusRequester(rootAction),
-                    )
-                    else -> LivePanels(
-                        state = state,
-                        categories = categories.categories,
-                        channels = channels,
-                        layout = layout,
-                        nowSecs = nowSecs,
-                        actions = actions,
+            val categories = state.categories
+            val showPanels = categories is CategoriesUi.Ready && !categories.catalogEmpty
+
+            // Télécommande : « Réessayer » d'un écran d'erreur ou de catalogue vide a le focus.
+            val rootAction = remember { FocusRequester() }
+            val actionShown = when {
+                categories is CategoriesUi.Failed -> 1
+                categories is CategoriesUi.Ready && !showPanels && !state.downloading -> 2
+                else -> 0
+            }
+            LaunchedEffect(actionShown) {
+                if (!isTv || actionShown == 0) return@LaunchedEffect
+                withFrameNanos { }
+                runCatching { rootAction.requestFocus() }
+            }
+
+            Column(Modifier.fillMaxSize()) {
+                // Au doigt, pas de barre du haut : retour en tête des catégories. Sans
+                // panneaux (erreur, catalogue vide), la barre revient pour le retour.
+                if (!isTv && !showPanels) {
+                    HsTopBar(
+                        title = stringResource(R.string.live_title),
                         onBack = onBack,
+                        actions = { Clock(showDate = false) },
                     )
                 }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(start = start, end = end, top = if (isTv || showPanels) top else 0.dp, bottom = bottom),
+                ) {
+                    when {
+                        categories is CategoriesUi.Loading -> LoadingState()
+                        categories is CategoriesUi.Failed -> MessageState(
+                            title = categories.error.resolve(),
+                            icon = Lucide.CircleAlert,
+                            alert = true,
+                            action = stringResource(R.string.retry),
+                            onAction = actions::onReloadCategories,
+                            modifier = Modifier.focusRequester(rootAction),
+                        )
+                        !showPanels && state.downloading -> MessageState(
+                            title = stringResource(R.string.catalog_downloading),
+                            icon = Lucide.RefreshCw,
+                        )
+                        !showPanels -> MessageState(
+                            title = stringResource(R.string.catalog_empty),
+                            message = stringResource(R.string.catalog_empty_message),
+                            action = stringResource(R.string.retry),
+                            onAction = actions::onRefreshCatalog,
+                            modifier = Modifier.focusRequester(rootAction),
+                        )
+                        else -> LivePanels(
+                            state = state,
+                            categories = categories.categories,
+                            channels = channels,
+                            layout = layout,
+                            nowSecs = nowSecs,
+                            actions = actions,
+                            onBack = onBack,
+                        )
+                    }
+                }
             }
-        }
 
-        // Le lecteur, toujours composé ici : seule sa place change.
-        val videoModifier = when {
-            state.fullscreen -> Modifier.fillMaxSize()
-            showPanels -> Modifier
-                .offset(start + layout.videoX, top + layout.videoY)
-                .size(layout.videoWidth, layout.videoHeight)
-            else -> Modifier.size(0.dp)
-        }
-        LiveVideo(
-            state = state,
-            nowSecs = nowSecs,
-            actions = actions,
-            video = video,
-            modifier = videoModifier,
-        )
-        // Au doigt, l'heure (plus de barre du haut) se pose en haut à droite de l'aperçu.
-        if (!isTv && showPanels && !state.fullscreen) {
-            Box(
-                Modifier
+            // Le lecteur, toujours composé ici : seule sa place change.
+            val videoModifier = when {
+                state.fullscreen -> Modifier.fillMaxSize()
+                showPanels -> Modifier
                     .offset(start + layout.videoX, top + layout.videoY)
                     .size(layout.videoWidth, layout.videoHeight)
-                    .padding(8.dp),
-                contentAlignment = Alignment.TopEnd,
-            ) {
-                PreviewClock()
+                else -> Modifier.size(0.dp)
             }
-        }
-
-        val message = state.message
-        if (message != null && (layout.compact || !showPanels)) {
-            LiveToast(
-                text = message.resolve(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + if (isTv) 24.dp else 20.dp),
+            LiveVideo(
+                state = state,
+                nowSecs = nowSecs,
+                actions = actions,
+                video = video,
+                modifier = videoModifier,
             )
+            // Au doigt, l'heure (plus de barre du haut) se pose en haut à droite de l'aperçu.
+            if (!isTv && showPanels && !state.fullscreen) {
+                Box(
+                    Modifier
+                        .offset(start + layout.videoX, top + layout.videoY)
+                        .size(layout.videoWidth, layout.videoHeight)
+                        .padding(8.dp),
+                    contentAlignment = Alignment.TopEnd,
+                ) {
+                    PreviewClock()
+                }
+            }
+
+            val message = state.message
+            if (message != null && (layout.compact || !showPanels)) {
+                LiveToast(
+                    text = message.resolve(),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = bottom + if (isTv) 24.dp else 20.dp),
+                )
+            }
         }
     }
 }
@@ -323,6 +323,8 @@ private fun LivePanels(
         }
     }
 
+    // Au doigt, les colonnes se touchent : chaque verre se retire un peu dans la sienne.
+    val inset = if (isTv) 0.dp else if (layout.compact) 4.dp else 6.dp
     Row(
         Modifier
             .fillMaxSize()
@@ -338,7 +340,8 @@ private fun LivePanels(
             onBack = onBack,
             modifier = Modifier
                 .width(layout.categoriesWidth)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .padding(inset),
         )
         ChannelsPanel(
             state = state,
@@ -350,7 +353,8 @@ private fun LivePanels(
             actions = actions,
             modifier = Modifier
                 .width(layout.channelsWidth)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .padding(inset),
         )
         PreviewPanel(
             preview = state.preview,
@@ -358,6 +362,7 @@ private fun LivePanels(
             // Le geste des favoris s'explique tant qu'il n'y en a aucun (pas d'aide permanente).
             showFavoriteHint = state.favoriteIds.isEmpty(),
             layout = layout,
+            inset = inset,
             nowSecs = nowSecs,
             modifier = Modifier
                 .weight(1f)
@@ -366,12 +371,11 @@ private fun LivePanels(
     }
 }
 
-/** Trait vertical en bout de colonne (tablette, téléphone). */
-private fun Modifier.endLine(color: Color): Modifier = drawBehind {
-    val stroke = 1.dp.toPx()
-    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2 else stroke / 2
-    drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
-}
+/** Marge intérieure des panneaux de verre sur TV : les lignes ne touchent pas le filet. */
+private val PANEL_PADDING_TV = 9.dp
+
+/** TV : marge du texte sous l'aperçu, qui couvre le haut de son verre bord à bord. */
+private val PREVIEW_TEXT_PADDING_TV = 16.dp
 
 @Composable
 private fun CategoriesPanel(
@@ -400,47 +404,48 @@ private fun CategoriesPanel(
         withFrameNanos { }
         if (listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0)
     }
-    Column(
-        if (isTv) {
-            modifier
-        } else {
-            modifier
-                .endLine(Hs.colors.separator)
-                .padding(horizontal = if (compact) 8.dp else 12.dp)
-        },
-    ) {
-        if (isTv) {
-            PanelLabel(stringResource(R.string.live_categories))
-        } else {
-            PanelBackHeader(stringResource(R.string.live_title), onBack)
-        }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
+    GlassSurface(modifier) {
+        Column(
+            Modifier
                 .fillMaxSize()
-                .focusRestorer(),
-            // Marges dans la liste : les lignes défilent jusqu'au bord, sans être coupées avant.
-            // Sur TV, place du contour de focus (tracé hors de la ligne) en haut et en bas.
-            contentPadding = PaddingValues(top = if (isTv) 4.dp else 0.dp, bottom = if (isTv) 4.dp else if (compact) 8.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (isTv) 3.dp else 2.dp),
+                .padding(
+                    horizontal = if (isTv) PANEL_PADDING_TV else if (compact) 8.dp else 12.dp,
+                    vertical = if (isTv) PANEL_PADDING_TV else 0.dp,
+                ),
         ) {
-            items(categories, key = { it.key.listKey }, contentType = { "category" }) { category ->
-                val isSelected = category.key == selected
-                CategoryRow(
-                    name = category.name ?: stringResource(
-                        if (category.key == CategoryKey.Favorites) R.string.favorites else R.string.recents,
-                    ),
-                    onClick = { onSelect(category) },
-                    selected = isSelected,
-                    locked = category.locked,
-                    dense = true,
-                    icon = when (category.key) {
-                        CategoryKey.Favorites -> Lucide.Heart
-                        CategoryKey.Recents -> Lucide.Clock
-                        is CategoryKey.Provider -> null
-                    },
-                    modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
-                )
+            if (isTv) {
+                PanelLabel(stringResource(R.string.live_categories))
+            } else {
+                PanelBackHeader(stringResource(R.string.live_title), onBack)
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRestorer(),
+                // Marges dans la liste : les lignes défilent jusqu'au bord, sans être coupées avant.
+                // Sur TV, place du contour de focus (tracé hors de la ligne) en haut et en bas.
+                contentPadding = PaddingValues(top = if (isTv) 4.dp else 0.dp, bottom = if (isTv) 4.dp else if (compact) 8.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTv) 3.dp else 2.dp),
+            ) {
+                items(categories, key = { it.key.listKey }, contentType = { "category" }) { category ->
+                    val isSelected = category.key == selected
+                    CategoryRow(
+                        name = category.name ?: stringResource(
+                            if (category.key == CategoryKey.Favorites) R.string.favorites else R.string.recents,
+                        ),
+                        onClick = { onSelect(category) },
+                        selected = isSelected,
+                        locked = category.locked,
+                        dense = true,
+                        icon = when (category.key) {
+                            CategoryKey.Favorites -> Lucide.Heart
+                            CategoryKey.Recents -> Lucide.Clock
+                            is CategoryKey.Provider -> null
+                        },
+                        modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
+                    )
+                }
             }
         }
     }
@@ -458,44 +463,38 @@ private fun ChannelsPanel(
     modifier: Modifier,
 ) {
     val isTv = Hs.isTv
-    val colors = Hs.colors
     val vertical = if (isTv) 9.dp else if (compact) 8.dp else 16.dp
-    val panel = if (isTv) {
-        modifier
-            .clip(RoundedCornerShape(Hs.dimens.radius))
-            .background(colors.surface)
-            .padding(horizontal = 9.dp)
-    } else {
-        modifier
-            .background(colors.surface)
-            .endLine(colors.separator)
-            .padding(horizontal = if (compact) 8.dp else 12.dp)
-    }
-    Box(panel) {
-        val refresh = channels.loadState.refresh
-        val selected = state.selected
-        when {
-            channels.itemCount > 0 -> ChannelList(state, channels, listState, vertical, firstFocus, previewFocus, compact, actions)
-            refresh is LoadState.Error -> MessageState(
-                title = refresh.error.toUiText().resolve(),
-                icon = Lucide.CircleAlert,
-                alert = true,
-                action = stringResource(R.string.retry),
-                onAction = channels::retry,
-            )
-            refresh !is LoadState.NotLoading || selected == null -> Unit
-            state.downloading -> MessageState(title = stringResource(R.string.catalog_downloading))
-            selected == CategoryKey.Favorites -> MessageState(
-                title = stringResource(R.string.live_favorites_empty),
-                message = stringResource(if (isTv) R.string.live_favorites_empty_tv else R.string.live_favorites_empty_touch),
-                icon = Lucide.Heart,
-            )
-            selected == CategoryKey.Recents -> MessageState(
-                title = stringResource(R.string.live_recents_empty),
-                message = stringResource(R.string.live_recents_empty_message),
-                icon = Lucide.Clock,
-            )
-            else -> MessageState(title = stringResource(R.string.category_empty))
+    GlassSurface(modifier) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = if (isTv) PANEL_PADDING_TV else if (compact) 8.dp else 12.dp),
+        ) {
+            val refresh = channels.loadState.refresh
+            val selected = state.selected
+            when {
+                channels.itemCount > 0 -> ChannelList(state, channels, listState, vertical, firstFocus, previewFocus, compact, actions)
+                refresh is LoadState.Error -> MessageState(
+                    title = refresh.error.toUiText().resolve(),
+                    icon = Lucide.CircleAlert,
+                    alert = true,
+                    action = stringResource(R.string.retry),
+                    onAction = channels::retry,
+                )
+                refresh !is LoadState.NotLoading || selected == null -> Unit
+                state.downloading -> MessageState(title = stringResource(R.string.catalog_downloading))
+                selected == CategoryKey.Favorites -> MessageState(
+                    title = stringResource(R.string.live_favorites_empty),
+                    message = stringResource(if (isTv) R.string.live_favorites_empty_tv else R.string.live_favorites_empty_touch),
+                    icon = Lucide.Heart,
+                )
+                selected == CategoryKey.Recents -> MessageState(
+                    title = stringResource(R.string.live_recents_empty),
+                    message = stringResource(R.string.live_recents_empty_message),
+                    icon = Lucide.Clock,
+                )
+                else -> MessageState(title = stringResource(R.string.category_empty))
+            }
         }
     }
 }
@@ -670,39 +669,55 @@ private fun PreviewPanel(
     message: String?,
     showFavoriteHint: Boolean,
     layout: LiveLayout,
+    /** Retrait du verre dans sa colonne (au doigt) : l'aperçu garde la place calculée par [layout]. */
+    inset: Dp,
     nowSecs: Long,
     modifier: Modifier,
 ) {
     val isTv = Hs.isTv
-    Column(modifier.padding(layout.previewPadding)) {
-        // Place de l'aperçu : le lecteur est posé par-dessus (même lecteur en plein écran).
-        Spacer(Modifier.height(layout.videoHeight))
-        FitColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(top = if (isTv) 15.dp else if (layout.compact) 10.dp else 20.dp),
+    val textPadding = if (isTv) PREVIEW_TEXT_PADDING_TV else 0.dp
+    GlassSurface(modifier.padding(inset)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding((layout.previewPadding - inset).coerceAtLeast(0.dp)),
         ) {
-            if (preview == null) {
-                Text(stringResource(R.string.live_preview_hint), style = Hs.type.body, color = Hs.colors.textSecondary)
-            } else {
-                NowBlock(preview, nowSecs, layout.compact)
-                // Lignes coupées par FitColumn quand la place manque (téléphone).
-                preview.next?.let { NextRow(it, Modifier.padding(top = if (isTv) 12.dp else 16.dp)) }
-                preview.later.forEach { NextRow(it) }
+            // Place de l'aperçu : le lecteur est posé par-dessus (même lecteur en plein écran).
+            Spacer(Modifier.height(layout.videoHeight))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = textPadding, end = textPadding, bottom = if (isTv) 12.dp else 0.dp),
+            ) {
+                FitColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = if (isTv) 15.dp else if (layout.compact) 10.dp else 20.dp),
+                ) {
+                    if (preview == null) {
+                        Text(stringResource(R.string.live_preview_hint), style = Hs.type.body, color = Hs.colors.textSecondary)
+                    } else {
+                        NowBlock(preview, nowSecs, layout.compact)
+                        // Lignes coupées par FitColumn quand la place manque (téléphone).
+                        preview.next?.let { NextRow(it, Modifier.padding(top = if (isTv) 12.dp else 16.dp)) }
+                        preview.later.forEach { NextRow(it) }
+                    }
+                }
+                if (!layout.compact && message != null) {
+                    LiveToast(message, Modifier.padding(top = 8.dp))
+                } else if (!layout.compact && showFavoriteHint) {
+                    Text(
+                        text = stringResource(if (isTv) R.string.live_favorite_hint_tv else R.string.live_favorite_hint_touch),
+                        style = Hs.type.small,
+                        color = Hs.colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
-        }
-        if (!layout.compact && message != null) {
-            LiveToast(message, Modifier.padding(top = 8.dp))
-        } else if (!layout.compact && showFavoriteHint) {
-            Text(
-                text = stringResource(if (isTv) R.string.live_favorite_hint_tv else R.string.live_favorite_hint_touch),
-                style = Hs.type.small,
-                color = Hs.colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
     }
 }
@@ -800,13 +815,13 @@ private fun LiveToast(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = Hs.type.label,
-        color = colors.background,
+        color = colors.text,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .widthIn(max = 480.dp)
-            .clip(RoundedCornerShape(Hs.dimens.radius))
-            .background(colors.text)
+            // Sans flou : la confirmation peut se poser sur la vidéo en plein écran.
+            .chrome(Hs.shapes.pill, colors)
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
@@ -822,8 +837,7 @@ private fun PreviewClock() {
         color = HsColors.OnMedia,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(Hs.dimens.badgeRadius))
-            .background(HsColors.MediaScrim)
+            .chrome(Hs.shapes.pill, Hs.colors)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
