@@ -46,7 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -58,13 +58,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -96,6 +99,7 @@ import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.toUiText
 import java.text.NumberFormat
+import kotlin.math.ceil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
@@ -276,7 +280,7 @@ fun VodContent(
 }
 
 /**
- * Marge autour de la grille sur TV : l'affiche focalisée (×1,06) et son
+ * Marge autour de la grille sur TV : l'affiche focalisée (×1,05) et son
  * contour ne sont pas rognés par les bords de la liste.
  */
 private val GRID_EDGE = 8.dp
@@ -475,24 +479,36 @@ private fun GridPane(
 private val GRID_FADE_HEIGHT = 64.dp
 
 /**
+ * Débord de la couche du fondu à gauche et à droite de la grille : plus que le
+ * débord permis par la grille elle-même (30 dp, `clipScrollableContainer`),
+ * où tient le halo de focus des affiches (28 dp).
+ */
+private val GRID_FADE_SIDE_ROOM = 32.dp
+
+/**
  * Bas de la grille : son propre contenu s'efface vers le transparent sur
  * [GRID_FADE_HEIGHT] (masque d'opacité dans une couche hors écran), le vrai
- * fond se voit à travers ; aucun rectangle posé dessus. Dessiné seulement :
- * ni focus, ni appui.
+ * fond se voit à travers ; aucun rectangle posé dessus. La couche déborde de
+ * [GRID_FADE_SIDE_ROOM] de chaque côté, contenu décalé d'autant : le halo des
+ * affiches des colonnes du bord n'est pas rogné, et rien ne bouge (ni la mise
+ * en page, ni les zones d'appui). Dessiné seulement : ni focus, ni appui.
  */
-private fun Modifier.fadeOutBottom(): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            val fade = GRID_FADE_HEIGHT.toPx().coerceAtMost(size.height)
-            val top = size.height - fade
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = top, endY = size.height),
-                topLeft = Offset(0f, top),
-                size = Size(size.width, fade),
-                blendMode = BlendMode.DstIn,
-            )
+private fun Modifier.fadeOutBottom(): Modifier = drawWithCache {
+    val layer = obtainGraphicsLayer().apply { compositingStrategy = LayerCompositingStrategy.Offscreen }
+    val room = GRID_FADE_SIDE_ROOM.roundToPx()
+    val fade = GRID_FADE_HEIGHT.toPx().coerceAtMost(size.height)
+    val top = size.height - fade
+    val wide = IntSize(ceil(size.width).toInt() + room * 2, ceil(size.height).toInt())
+    val mask = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = top, endY = size.height)
+    onDrawWithContent {
+        layer.record(size = wide) {
+            translate(left = room.toFloat()) { this@onDrawWithContent.drawContent() }
+            drawRect(brush = mask, topLeft = Offset(0f, top), size = Size(wide.width.toFloat(), fade), blendMode = BlendMode.DstIn)
         }
+        layer.topLeft = IntOffset(-room, 0)
+        drawLayer(layer)
+    }
+}
 
 private fun LazyGridScope.itemsIndexedList(items: List<PosterUi>, poster: @Composable (PosterUi, Int) -> Unit) {
     items(items.size, key = { items[it].id }, contentType = { POSTER }) { index -> poster(items[index], index) }
