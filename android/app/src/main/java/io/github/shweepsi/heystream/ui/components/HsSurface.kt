@@ -26,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
@@ -39,9 +41,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -154,7 +158,9 @@ fun HsSurface(
     // l'agrandissement est donc appliqué au dessin, que Haze ne voit pas. Et l'élément focalisé ne
     // passe pas au premier plan : le replacer faisait refaire le flou de tout le verre de l'écran
     // (six surfaces sur l'accueil, 40 à 90 ms chacune) ; la fin de son halo passe alors sous le voisin
-    // dessiné après lui.
+    // dessiné après lui. Enfin le verre n'est plus un fond du modificateur mais un élément à part,
+    // gardé en texture : pendant l'animation, la puce graphique pose une image par tuile au lieu de
+    // refaire le flou étiré, le grain, la teinte et le filet (20 ms par image sur la Mi Box).
     val drawScaled = blurredGlass && Build.VERSION.SDK_INT < LIVE_BLUR_SDK
     val (glowStrength, glowRadius) = when (focusStyle) {
         FocusStyle.Glass -> 0.60f to 30.dp
@@ -197,9 +203,9 @@ fun HsSurface(
                 },
             )
             .clip(shape)
-            .then(background)
-            .then(if (blurredGlass) Modifier.graphicsLayer { } else Modifier)
-            .focusOverlay(focusStyle, { focusAmount.value }, shape, colors.focusEdge)
+            .then(if (drawScaled) Modifier else background)
+            .then(if (blurredGlass && !drawScaled) Modifier.graphicsLayer { } else Modifier)
+            .focusOverlay(focusStyle, { focusAmount.value }, shape, colors.focusEdge, under = !drawScaled)
             .semantics { this.selected = selected }
             .onFocusChanged { focused = it.isFocused }
             .combinedClickable(
@@ -214,10 +220,37 @@ fun HsSurface(
             .padding(contentPadding),
         contentAlignment = contentAlignment,
     ) {
+        if (drawScaled) {
+            // Le verre, en texture, sur toute la surface (marges du contenu comprises).
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .outset(contentPadding)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .glass(shape, hazeState, colors, glass ?: colors.glassFill),
+            )
+            // Le voile du focus, entre le verre et le contenu.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .outset(contentPadding)
+                    .drawBehind { drawFocusUnder(focusStyle, focusAmount.value, shape) },
+            )
+        }
         CompositionLocalProvider(LocalContentColor provides contentColor, LocalSurfaceFocused provides focused) {
             content()
         }
     }
+}
+
+/** Déborde de [padding] autour de la place donnée : un fond posé dans un contenu à marges couvre toute la surface. */
+private fun Modifier.outset(padding: PaddingValues): Modifier = layout { measurable, constraints ->
+    val left = padding.calculateLeftPadding(layoutDirection).roundToPx()
+    val right = padding.calculateRightPadding(layoutDirection).roundToPx()
+    val top = padding.calculateTopPadding().roundToPx()
+    val bottom = padding.calculateBottomPadding().roundToPx()
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top + bottom))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
 }
 
 /** Le [HsSurface] englobant a le focus (télécommande) : un nom trop long y défile ([marqueeWhen]). */
@@ -237,18 +270,17 @@ fun Modifier.marqueeWhen(active: Boolean): Modifier =
  * du bouton principal ou le voile du verre ; par-dessus, le liseré et le
  * reflet.
  */
-private fun Modifier.focusOverlay(style: FocusStyle, amount: () -> Float, shape: Shape, edge: Color): Modifier =
+private fun Modifier.focusOverlay(
+    style: FocusStyle,
+    amount: () -> Float,
+    shape: Shape,
+    edge: Color,
+    /** Faux quand le dessous est dessiné ailleurs ([drawFocusUnder], verre gardé en texture). */
+    under: Boolean = true,
+): Modifier =
     drawWithContent {
         val alpha = amount()
-        if (alpha > 0f) {
-            when (style) {
-                FocusStyle.Primary ->
-                    drawOutline(shape.createOutline(size, layoutDirection, this), PrimaryFocusFill, alpha = alpha)
-                // Le verre s'éclaircit, pas ce qui est posé dessus (logo, icône).
-                FocusStyle.Glass -> drawRect(FocusVeil, alpha = alpha)
-                FocusStyle.Ring -> Unit
-            }
-        }
+        if (under) drawFocusUnder(style, alpha, shape)
         drawContent()
         if (alpha <= 0f) return@drawWithContent
         when (style) {
@@ -260,6 +292,18 @@ private fun Modifier.focusOverlay(style: FocusStyle, amount: () -> Float, shape:
             FocusStyle.Ring -> Unit
         }
     }
+
+/** Le dessous du focus, d'opacité [alpha] : l'aplat du bouton principal ou le voile du verre. */
+private fun DrawScope.drawFocusUnder(style: FocusStyle, alpha: Float, shape: Shape) {
+    if (alpha <= 0f) return
+    when (style) {
+        FocusStyle.Primary ->
+            drawOutline(shape.createOutline(size, layoutDirection, this), PrimaryFocusFill, alpha = alpha)
+        // Le verre s'éclaircit, pas ce qui est posé dessus (logo, icône).
+        FocusStyle.Glass -> drawRect(FocusVeil, alpha = alpha)
+        FocusStyle.Ring -> Unit
+    }
+}
 
 /** Trait de [width] tracé dans la forme, contre ses bords. */
 private fun DrawScope.insetStroke(shape: Shape, brush: Brush, width: Float, alpha: Float) {
