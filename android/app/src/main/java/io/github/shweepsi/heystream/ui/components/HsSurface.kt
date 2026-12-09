@@ -221,11 +221,14 @@ fun HsSurface(
         contentAlignment = contentAlignment,
     ) {
         if (drawScaled) {
+            // Gardé d'une recomposition à l'autre : un modificateur de mise en page neuf à chaque
+            // changement de focus replaçait le verre, et Haze refaisait alors le flou de tout l'écran.
+            val full = remember(contentPadding) { Modifier.outset(contentPadding) }
             // Le verre, en texture, sur toute la surface (marges du contenu comprises).
             Box(
                 Modifier
                     .matchParentSize()
-                    .outset(contentPadding)
+                    .then(full)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .glass(shape, hazeState, colors, glass ?: colors.glassFill),
             )
@@ -233,7 +236,7 @@ fun HsSurface(
             Box(
                 Modifier
                     .matchParentSize()
-                    .outset(contentPadding)
+                    .then(full)
                     .drawBehind { drawFocusUnder(focusStyle, focusAmount.value, shape) },
             )
         }
