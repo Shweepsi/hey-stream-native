@@ -144,6 +144,9 @@ fun HsSurface(
         glass != null -> Modifier.glass(shape, hazeState, colors, glass)
         else -> Modifier.background(color)
     }
+    // Verre flouté : le voile, le liseré et le contenu vont dans une couche à part, pour que
+    // l'animation du focus ne redessine pas le flou (avant Android 12L, Haze le recalcule à chaque dessin).
+    val blurredGlass = !selected && fill == null && glass != null && hazeState != null
     val (glowStrength, glowRadius) = when (focusStyle) {
         FocusStyle.Glass -> 0.60f to 30.dp
         FocusStyle.Ring -> 0.75f to 28.dp
@@ -174,6 +177,7 @@ fun HsSurface(
             )
             .clip(shape)
             .then(background)
+            .then(if (blurredGlass) Modifier.graphicsLayer { } else Modifier)
             .focusOverlay(focusStyle, { focusAmount.value }, shape, colors.focusEdge)
             .semantics { this.selected = selected }
             .onFocusChanged { focused = it.isFocused }

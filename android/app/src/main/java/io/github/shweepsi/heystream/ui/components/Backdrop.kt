@@ -15,18 +15,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import io.github.shweepsi.heystream.ui.theme.Hs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 
@@ -74,8 +75,11 @@ internal const val LIVE_BLUR_SDK = 32
  */
 internal fun decorMoves(sdk: Int, animations: Boolean): Boolean = animations && sdk >= LIVE_BLUR_SDK
 
-/** Durée, après le dernier changement du décor, pendant laquelle [settleBlur] demande des images. */
-internal const val BLUR_SETTLE_NANOS = 700_000_000L
+/** Attentes successives (ms) après un changement du décor, chacune suivie d'une demande d'image ([settleBlur]). */
+internal val BLUR_KICK_WAITS_MS = longArrayOf(80, 120)
+
+/** Attente (ms) après la dernière demande d'image, avant de redessiner une dernière fois la source. */
+internal const val BLUR_FINAL_WAIT_MS = 250L
 
 /**
  * Laisse le verre rattraper un décor qui vient de changer, avant Android 12L.
@@ -83,17 +87,20 @@ internal const val BLUR_SETTLE_NANOS = 700_000_000L
  * image à la fin que si un dessin a été sauté entre-temps : sur un écran
  * immobile, le verre garderait l'ancien fond jusqu'au prochain mouvement (vu
  * sur la Mi Box, Android 11 : carte restée bleue sur une ambiance brune). On
- * demande donc une image à chaque rafraîchissement ([requestFrame], qui ne
- * redessine pas la source) pendant [BLUR_SETTLE_NANOS] : le flou s'affiche dès
- * qu'il est prêt. Puis la source est redessinée une dernière fois
- * ([redrawSource]) : un flou encore en cours à ce moment-là saute un dessin, et
- * Haze redemande alors lui-même son image.
+ * demande donc une image à 80 puis 200 ms ([requestFrame], qui ne redessine
+ * pas la source) : le flou s'affiche dès qu'il est prêt. À 450 ms, la source
+ * est redessinée une dernière fois ([redrawSource]) : ce dessin montre le flou
+ * s'il n'était pas encore à l'écran, et un flou toujours en cours à ce
+ * moment-là redemande lui-même son image. Pas une image à chaque
+ * rafraîchissement : mesuré sur la Mi Box, cela faisait dessiner l'app en
+ * continu pendant tout un défilement.
  */
-internal suspend fun settleBlur(nextFrame: suspend () -> Long, requestFrame: () -> Unit, redrawSource: () -> Unit) {
-    val end = nextFrame() + BLUR_SETTLE_NANOS
-    do {
+internal suspend fun settleBlur(wait: suspend (Long) -> Unit, requestFrame: () -> Unit, redrawSource: () -> Unit) {
+    for (millis in BLUR_KICK_WAITS_MS) {
+        wait(millis)
         requestFrame()
-    } while (nextFrame() < end)
+    }
+    wait(BLUR_FINAL_WAIT_MS)
     redrawSource()
 }
 
@@ -111,7 +118,9 @@ val LocalBackdropRedraw: ProvidableCompositionLocal<() -> Unit> = staticComposit
  * verre du [content] le floutent par [LocalHazeState]. Flou activé aussi sous
  * Android 11 et avant (`blurEnabled = true`), où Haze ne l'active pas seul ;
  * là, le décor demande lui-même à être redessiné ([LocalBackdropRedraw]), et
- * des images sont demandées le temps que le flou arrive ([settleBlur]).
+ * des images sont demandées le temps que le flou arrive ([settleBlur]). Là
+ * aussi, le décor ne bouge pas : il est gardé en texture, et la source a sa
+ * propre couche (mesures sur la Mi Box, `docs/DESIGN.md`).
  */
 @Composable
 fun AppBackdrop(
@@ -136,7 +145,7 @@ fun AppBackdrop(
                 // Un nouveau changement relance l'attente : seule la dernière va au bout.
                 snapshotFlow { changes.intValue }.filter { it > 0 }.collectLatest {
                     settleBlur(
-                        nextFrame = { withFrameNanos { nanos -> nanos } },
+                        wait = { millis -> delay(millis) },
                         requestFrame = { frames.intValue++ },
                         redrawSource = { redraws.intValue++ },
                     )
@@ -146,13 +155,24 @@ fun AppBackdrop(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
+                        // Couche à part : redessiner le reste de l'écran ne redessine pas la source,
+                        // ce qui relancerait le flou de tous les panneaux.
+                        .graphicsLayer { }
                         .drawWithContent {
                             redraws.intValue
                             drawContent()
                         }
                         .hazeSource(hazeState),
-                    content = decor,
-                )
+                ) {
+                    // Décor fixe gardé en texture : un rectangle par image, au lieu des halos en
+                    // dégradé, de l'image d'ambiance ou du mur, et de leur voile, tous plein écran.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+                        content = decor,
+                    )
+                }
             }
             // Couche à part, vide : la redessiner demande une image sans redessiner la source.
             Spacer(Modifier.size(1.dp).graphicsLayer { }.drawBehind { frames.intValue })

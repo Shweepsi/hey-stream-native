@@ -4,23 +4,16 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Rattrapage du flou avant Android 12L : des images le temps que le flou arrive, puis un dernier dessin de la source. */
+/** Rattrapage du flou avant Android 12L : quelques images le temps que le flou arrive, puis un dernier dessin de la source. */
 class BackdropTest {
-    @Test fun aDecorChangeKeepsFramesComingThenRedrawsTheSourceOnce() = runTest {
-        val frameNanos = 16_000_000L
+    @Test fun aDecorChangeAsksForAFewFramesThenRedrawsTheSourceOnce() = runTest {
         var now = 0L
-        var frames = 0
-        var redraws = 0
-        val redrawnAfter = mutableListOf<Int>()
+        val events = mutableListOf<String>()
         settleBlur(
-            nextFrame = { now += frameNanos; now },
-            requestFrame = { frames++ },
-            redrawSource = { redraws++; redrawnAfter += frames },
+            wait = { millis -> now += millis },
+            requestFrame = { events += "image@$now" },
+            redrawSource = { events += "source@$now" },
         )
-        // Une image demandée à chaque rafraîchissement, sur toute la durée et pas au-delà.
-        assertEquals((BLUR_SETTLE_NANOS / frameNanos).toInt() + 1, frames)
-        // La source n'est redessinée qu'une fois, à la fin.
-        assertEquals(1, redraws)
-        assertEquals(listOf(frames), redrawnAfter)
+        assertEquals(listOf("image@80", "image@200", "source@450"), events)
     }
 }
