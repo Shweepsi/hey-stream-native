@@ -208,7 +208,7 @@ fun VodContent(
 
     // Fond : les halos, fixes. L'ambiance tirée d'une affiche n'apparaît qu'à l'ouverture de sa
     // fiche : la changer à chaque affiche focalisée n'apportait rien et faisait refaire le flou du
-    // panneau à chaque déplacement (choix du propriétaire, 2026-12-10).
+    // panneau à chaque déplacement (choix du propriétaire, 2026-12-09).
     AppBackdrop {
         if (isTv) {
             // Comme sur Google TV : l'élément focalisé se place au tiers haut de la liste.

@@ -86,7 +86,7 @@ posé dans un autre.
   Sur Android 11 et 12 (avant 12L), il ne défile pas.
 - **Ambiance** (`AmbientBackdrop`, fiches film et série) : l’affiche de la
   fiche, floutée, derrière les panneaux ; halos si l’image manque. Les grilles
-  des Films et Séries gardent les halos, fixes : jusqu’au 2026-12-10 leur
+  des Films et Séries gardent les halos, fixes : jusqu’au 2026-12-09 leur
   fond suivait l’affiche focalisée, ce que le propriétaire a jugé inutile et
   coûteux (le flou du panneau était refait à chaque déplacement). Sur
   Android 11 et 12, elle change sans fondu. Une affiche sans couleur
