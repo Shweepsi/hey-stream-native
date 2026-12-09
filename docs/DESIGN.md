@@ -84,8 +84,11 @@ posé dans un autre.
   une version sans dates d’ajout), le mur est relu au rafraîchissement
   suivant du catalogue (`WallPosters.reloadIfEmpty`).
   Sur Android 11 et 12 (avant 12L), il ne défile pas.
-- **Ambiance** (`AmbientBackdrop`, fiches et grilles) : l’image de l’élément
-  focalisé, floutée, derrière les panneaux ; halos si l’image manque. Sur
+- **Ambiance** (`AmbientBackdrop`, fiches film et série) : l’affiche de la
+  fiche, floutée, derrière les panneaux ; halos si l’image manque. Les grilles
+  des Films et Séries gardent les halos, fixes : jusqu’au 2026-12-10 leur
+  fond suivait l’affiche focalisée, ce que le propriétaire a jugé inutile et
+  coûteux (le flou du panneau était refait à chaque déplacement). Sur
   Android 11 et 12, elle change sans fondu. Une affiche sans couleur
   (blanche, grise, en noir et blanc) donnait un fond gris et plat : l’image
   s’efface alors en partie (jusqu’à 35 % d’opacité, `ambientOpacity`) et les

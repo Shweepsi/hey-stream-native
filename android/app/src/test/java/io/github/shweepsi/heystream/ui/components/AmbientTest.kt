@@ -9,10 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.shweepsi.heystream.ui.theme.HeyStreamTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -20,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/** Ambiance : pixels plafonnés, image réduite, rafales de focus ignorées, halos sans image. */
+/** Ambiance : pixels plafonnés, image réduite, affiche sans couleur effacée, halos sans image. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AmbientTest {
@@ -51,11 +47,6 @@ class AmbientTest {
         assertTrue(between > AMBIENT_FADED_OPACITY && between < 1f)
         // Image noire : pas de division par zéro, traitée comme sans couleur.
         assertEquals(0f, colorfulness(IntArray(4) { 0xFF000000.toInt() }), 0.001f)
-    }
-
-    @Test fun settledKeepsOnlyTheLastOfAQuickRun() = runTest {
-        val seen = flow { emit("a"); delay(100); emit("b"); delay(100); emit("c"); delay(1_000) }.settled(300).toList()
-        assertEquals(listOf("c"), seen)
     }
 
     @Test fun withoutAnImageTheBackdropStillComposes() {

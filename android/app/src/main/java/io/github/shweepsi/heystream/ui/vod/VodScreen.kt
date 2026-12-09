@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +51,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -79,9 +77,6 @@ import androidx.paging.compose.itemContentType
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.core.Section
 import io.github.shweepsi.heystream.ui.appGraph
-import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_BOTTOM
-import io.github.shweepsi.heystream.ui.components.AMBIENT_GRID_TOP
-import io.github.shweepsi.heystream.ui.components.AmbientBackdrop
 import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.CategoryRow
 import io.github.shweepsi.heystream.ui.components.GlassSurface
@@ -95,7 +90,6 @@ import io.github.shweepsi.heystream.ui.components.PosterCard
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_GAP
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_LINES
 import io.github.shweepsi.heystream.ui.components.posterTitleStyle
-import io.github.shweepsi.heystream.ui.components.settled
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
@@ -103,7 +97,6 @@ import io.github.shweepsi.heystream.ui.toUiText
 import java.text.NumberFormat
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
 /** Films ou séries : catégories à gauche, grille d'affiches à droite. */
@@ -170,11 +163,6 @@ fun VodContent(
     val restore = remember { FocusRestore(focusPosterId.takeIf { isTv }) }
     val categoriesState = rememberLazyListState()
     val latestState by rememberUpdatedState(state)
-    // Ambiance : l'image de l'affiche focalisée, une fois le défilement posé.
-    // Au doigt, jamais d'affiche focalisée : les halos seuls.
-    val focusedImage = remember { MutableStateFlow<String?>(null) }
-    val settledImage by remember(focusedImage) { focusedImage.settled() }.collectAsState(initial = null)
-    val onPosterFocused: (String?) -> Unit = { image -> if (isTv) focusedImage.value = image }
 
     // Télécommande : l'affiche ouverte en dernier, sinon la catégorie ouverte.
     LaunchedEffect(Unit) {
@@ -199,7 +187,6 @@ fun VodContent(
             pagedItems = pagedItems,
             restore = restore,
             onOpenItem = onOpenItem,
-            onPosterFocused = onPosterFocused,
             onRetry = onRetry,
             onRefreshCatalog = onRefreshCatalog,
             edge = edge,
@@ -219,8 +206,10 @@ fun VodContent(
         )
     }
 
-    // Fond : l'ambiance de l'affiche focalisée, floutée sous le panneau de verre.
-    AppBackdrop(decor = { AmbientBackdrop(settledImage, AMBIENT_GRID_TOP, AMBIENT_GRID_BOTTOM) }) {
+    // Fond : les halos, fixes. L'ambiance tirée d'une affiche n'apparaît qu'à l'ouverture de sa
+    // fiche : la changer à chaque affiche focalisée n'apportait rien et faisait refaire le flou du
+    // panneau à chaque déplacement (choix du propriétaire, 2026-12-10).
+    AppBackdrop {
         if (isTv) {
             // Comme sur Google TV : l'élément focalisé se place au tiers haut de la liste.
             CompositionLocalProvider(LocalBringIntoViewSpec provides TvBringIntoViewSpec) {
@@ -410,7 +399,6 @@ private fun GridPane(
     pagedItems: LazyPagingItems<PosterUi>?,
     restore: FocusRestore,
     onOpenItem: (Long) -> Unit,
-    onPosterFocused: (String?) -> Unit,
     onRetry: () -> Unit,
     onRefreshCatalog: () -> Unit,
     edge: Dp,
@@ -457,7 +445,7 @@ private fun GridPane(
                             .weight(1f)
                             .fillMaxWidth()
                         val poster = @Composable { item: PosterUi, index: Int ->
-                            PosterItem(item, index, state.section, restore, onOpenItem, onPosterFocused)
+                            PosterItem(item, index, state.section, restore, onOpenItem)
                         }
                         if (selected.key == CategoryKey.Continue) {
                             if (state.continueItems.isEmpty()) {
@@ -632,7 +620,6 @@ private fun PosterItem(
     section: Section,
     restore: FocusRestore,
     onOpenItem: (Long) -> Unit,
-    onFocused: (String?) -> Unit,
 ) {
     val dimens = Hs.dimens
     var modifier: Modifier = Modifier
@@ -643,8 +630,6 @@ private fun PosterItem(
     }
     // Haut depuis la première rangée : le focus reste dans la grille.
     if (dimens.isTv && index < dimens.posterColumns) modifier = modifier.focusProperties { up = FocusRequester.Cancel }
-    // L'affiche prend le focus : son image devient l'ambiance de l'écran.
-    modifier = modifier.onFocusChanged { if (it.hasFocus) onFocused(poster.image) }
     PosterCard(
         title = poster.title,
         imageUrl = poster.image,

@@ -29,10 +29,6 @@ import coil3.toBitmap
 import io.github.shweepsi.heystream.ui.theme.Hs
 import kotlin.math.pow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 /** Luminance relative la plus haute d'un point de l'ambiance : le texte reste lisible dessus. */
@@ -46,10 +42,6 @@ internal const val AMBIENT_COLORFUL = 0.25f
 
 /** Opacité d'une ambiance sans couleur (affiche blanche, grise, en noir et blanc). */
 internal const val AMBIENT_FADED_OPACITY = 0.35f
-
-/** Voile de l'ambiance sous la grille d'affiches : en haut, en bas. */
-const val AMBIENT_GRID_TOP = 0.60f
-const val AMBIENT_GRID_BOTTOM = 0.82f
 
 /** Voile de l'ambiance sous une fiche : en haut, en bas. */
 const val AMBIENT_DETAIL_TOP = 0.42f
@@ -177,10 +169,6 @@ private fun blurLine(from: IntArray, to: IntArray, lines: Int, length: Int, line
     }
 }
 
-/** Ne garde que la dernière valeur d'une rafale ([millis] sans changement), sans répétition. */
-@OptIn(FlowPreview::class)
-internal fun <T> Flow<T>.settled(millis: Long = 300): Flow<T> = debounce(millis).distinctUntilChanged()
-
 /** Ambiance de [url] : lue dans le cache seulement (comme [wallRequest]), petite, pixels lisibles. */
 private suspend fun loadAmbient(context: PlatformContext, url: String): AmbientLook? {
     val request = wallRequest(context, url).newBuilder()
@@ -199,7 +187,7 @@ private suspend fun loadAmbient(context: PlatformContext, url: String): AmbientL
 }
 
 /**
- * Fond d'ambiance : les halos ([AuroraBackground]), et par-dessus l'affiche
+ * Fond d'ambiance d'une fiche : les halos ([AuroraBackground]), et par-dessus l'affiche
  * [imageUrl] réduite, floutée et assombrie ([ambientBitmap]), étirée plein
  * cadre, en fondu de 300 ms (aucun sans animations, ni avant Android
  * 12L : [decorMoves]). Image absente du cache ou illisible : les halos seuls, sans

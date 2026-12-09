@@ -22,8 +22,10 @@ Direct et le lecteur n’y ont pas été ouverts.
 - **Accueil** : un mur d’affiches en défilement lent derrière des panneaux de
   verre teintés sombres, et des halos de couleur quand il n’y a pas d’affiche.
 - **Films et Séries** : catégories dans un panneau de verre, grille d’affiches
-  au-dessus d’une ambiance tirée de l’affiche focalisée (floutée, assombrie
-  pour rester lisible).
+  sur le fond à halos. Le fond ne suit plus l’affiche focalisée pendant le
+  défilement (inutile, et le flou du panneau était refait à chaque
+  déplacement) : l’ambiance d’une affiche n’apparaît qu’à l’ouverture de sa
+  fiche.
 - **Fiches** : ambiance de l’affiche en fond, résumé et boutons sur du verre ;
   le bouton « Lecture » est le bouton principal.
 - **Direct** : chaînes, catégories et aperçu sur du verre ; sur l’aperçu vidéo,
