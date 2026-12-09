@@ -38,12 +38,16 @@ import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.Formats
 import io.github.shweepsi.heystream.ui.currentIs24Hour
 import io.github.shweepsi.heystream.ui.currentLocale
+import io.github.shweepsi.heystream.ui.theme.BrandFont
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
 import kotlinx.coroutines.delay
 
-/** Logo C : symbole, suivi du mot « Hey Stream » si [wordmark]. */
+/**
+ * Logo en verre : le symbole (triangle de lecture en verre dépoli à filet bleu,
+ * deux ondes bleues), suivi du mot « Hey Stream » en [BrandFont] si [wordmark].
+ */
 @Composable
 fun Logo(modifier: Modifier = Modifier, size: Dp = 30.dp, wordmark: Boolean = true) {
     Row(
@@ -54,12 +58,12 @@ fun Logo(modifier: Modifier = Modifier, size: Dp = 30.dp, wordmark: Boolean = tr
         Image(
             painter = painterResource(R.drawable.ic_logo),
             contentDescription = if (wordmark) null else stringResource(R.string.app_name),
-            modifier = Modifier.size(size * 1.18f, size),
+            modifier = Modifier.size(size * 1.21f, size),
         )
         if (wordmark) {
             Text(
                 text = stringResource(R.string.wordmark),
-                style = Hs.type.title.copy(fontWeight = FontWeight.Bold),
+                style = Hs.type.title.copy(fontFamily = BrandFont, fontWeight = FontWeight.ExtraBold),
                 maxLines = 1,
             )
         }

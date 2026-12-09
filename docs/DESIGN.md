@@ -142,6 +142,24 @@ Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens
   plein écran ou du lecteur, les barres restent masquées. Tablette et TV
   inchangées.
 
+### Logo en verre (2026-12-09)
+
+Choix du propriétaire sur maquettes : un vrai logo à la façon de HeyWatchlist.
+La section « Logo » plus bas décrit `main` (triangle blanc, ondes bleue et
+rouge, Inter Bold).
+
+- **Symbole** : le triangle de lecture du logo devient un objet en verre
+  dépoli (blanc à 22 %) à filet bleu `#4F9CF7`, comme le signet de
+  HeyWatchlist ; les deux ondes sont bleues, l’extérieure à 60 %. Plus de
+  rouge.
+- **Mot** « Hey Stream » en Plus Jakarta Sans ExtraBold, la police du studio
+  (`BrandFont`, licence OFL dans « À propos »), dans l’app et sur la bannière.
+- **Icône et bannière Android TV** : fond `#0C0C0F` à halo bleu en haut à
+  gauche ; le symbole a la taille de l’ancienne icône (il remplit le cercle
+  du lanceur sans être rogné). Icône thématique : le triangle en contour.
+- Le fond de la fenêtre avant le premier écran passe aussi à `#0C0C0F`.
+- Dessins générés par `scripts/brand_assets.py` (fontTools).
+
 ### Mesures sur la Mi Box (2026-12-09)
 
 Mi Box S 2e génération, Android 11, 1080p. Images réellement présentées par

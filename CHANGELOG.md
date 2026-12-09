@@ -47,6 +47,10 @@ Direct et le lecteur n’y ont pas été ouverts.
   81), avec des écarts resserrés. Le Direct ne change pas.
 - **Ambiance d’une affiche sans couleur** : au lieu d’un fond gris et plat,
   l’image s’efface en partie et les halos de couleur reviennent.
+- **Logo en verre** : le triangle de lecture devient un objet en verre dépoli
+  à filet bleu, les deux ondes passent au bleu (plus de rouge), le mot « Hey
+  Stream » est en Plus Jakarta Sans ExtraBold ; icône et bannière Android TV
+  sur fond sombre à halo bleu, à la façon de HeyWatchlist.
 - **Fluidité sur la Mi Box (Android 11)** : mesurée, la version en verre
   était hachée (accueil sans une suite de cinq images sans trou, grille à
   34 images/s contre 55 en 0.10.0). Le flou n’est plus refait pendant

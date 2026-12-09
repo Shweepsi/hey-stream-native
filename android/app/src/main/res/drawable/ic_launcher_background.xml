@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fond de l'icône d'app : sombre, halo bleu. Généré par scripts/brand_assets.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z" android:fillColor="#FF0C0C0F" />
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="30.0" android:centerY="24.0"
+                android:gradientRadius="84.0"
+                android:startColor="#664F9CF7" android:endColor="#004F9CF7" />
+        </aapt:attr>
+    </path>
+</vector>

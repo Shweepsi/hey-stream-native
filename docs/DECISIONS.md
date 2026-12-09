@@ -444,3 +444,7 @@ signal de légitimité le plus fort, notamment pour l'examen Google Play.
   pour cette branche seulement**.
 - **Fusion dans `main` non décidée** : essai à valider sur les appareils
   avant toute décision.
+- **Logo en verre** (2026-12-09), choix du propriétaire sur maquettes : le
+  symbole actuel dans la matière de HeyWatchlist (triangle en verre à filet
+  bleu, ondes bleues), mot en Plus Jakarta Sans ExtraBold ; le rouge et le
+  bleu-blanc-rouge du logo de `main` sont abandonnés sur cette branche.

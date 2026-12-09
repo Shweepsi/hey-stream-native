@@ -104,6 +104,7 @@ import java.text.NumberFormat
  */
 enum class License(val asset: String, @StringRes val title: Int, @StringRes val licenseName: Int) {
     Inter("licenses/Inter-OFL.txt", R.string.settings_credit_inter, R.string.settings_credit_inter_license),
+    PlusJakartaSans("licenses/PlusJakartaSans-OFL.txt", R.string.settings_credit_jakarta, R.string.settings_credit_inter_license),
     Lucide("licenses/Lucide-ISC.txt", R.string.settings_credit_lucide, R.string.settings_credit_lucide_license),
     AndroidLibraries("", R.string.settings_credit_android, R.string.settings_credit_android_license),
     RustLibraries("licenses/rust.txt", R.string.settings_credit_rust, R.string.settings_credit_rust_license),
