@@ -63,11 +63,12 @@ posé dans un autre.
   2026-12-09). Après chaque changement du décor, l’app demande donc une image
   à 80 puis 200 ms, puis redessine une dernière fois la source à 450 ms
   (`settleBlur`).
-- Avant Android 12L toujours, pour la fluidité (voir « Mesures sur la Mi
-  Box ») : la source du flou a sa propre couche, le décor (fixe) est gardé en
-  texture, et sur une surface focalisable en verre le voile, le liseré et le
-  contenu sont dans une couche à part, pour que l’animation du focus ne
-  relance pas le flou.
+- Avant Android 12L toujours, pour la fluidité (détail dans « Mesures sur la
+  Mi Box ») : la source du flou a sa propre couche, le décor (fixe) est gardé
+  en texture ; une surface focalisable en verre flouté s’agrandit au dessin,
+  ne passe pas au premier plan, et son verre est un élément à part gardé en
+  texture (`HsSurface`, `drawScaled`). Dès Android 12L : le voile, le liseré
+  et le contenu sont seulement dans une couche à part.
 - **Jamais de flou sur la vidéo ni dans les fenêtres modales** : sur la vidéo,
   `Modifier.chrome` (teinte `chromeFill` et bordure, sans flou).
 
@@ -147,33 +148,45 @@ Mi Box S 2e génération, Android 11, 1080p. Images réellement présentées par
 la fenêtre de l’app (`dumpsys SurfaceFlinger --latency`) ; les compteurs de
 `gfxinfo` ne valent rien ici : ils comptent aussi les surfaces hors écran du
 flou RenderScript. Accueil : 24 déplacements du focus entre les tuiles.
-Grille : Films › ACTION, 30 appuis « bas » espacés. Une image « sautée » est
-un écart de plus d’une période et demie entre deux images, pendant que l’app
-anime. Médianes de deux ou trois passes.
+Grille : Films › ACTION, 30 appuis « bas » espacés. « Fluidité » : part des
+images attendues réellement présentées pendant les animations (suites d’au
+moins cinq images séparées de 67 ms au plus). Médianes de deux ou trois
+passes.
 
-| Version | Démarrage | Accueil, images sautées | Grille, images sautées | Mémoire (PSS) |
+| Version | Démarrage | Accueil | Grille | Mémoire (PSS) |
 |---|---|---|---|---|
-| 0.10.0, sans verre | 364 ms | 0 | 31 | 101 Mo |
-| Verre, avant optimisation (`cdf3a0b`) | 386 ms | 236 | 262 | 167 Mo |
-| Verre, optimisé (`4d6be99`) | 400 ms | 95 | 184 | 207 Mo |
+| 0.10.0, sans verre | 364 ms | 100 %, 60 images/s | 92 %, 55 images/s | 101 Mo |
+| Verre, avant optimisation (`cdf3a0b`) | 386 ms | hachée : aucune suite de cinq images sans trou | 57 %, 34 images/s | 167 Mo |
+| Verre, optimisé (`359c09a`) | 387 ms | 98 %, 59 images/s | 84 %, 51 images/s | 172 Mo |
 
-Par image, en médiane (fil principal / commandes de dessin / échange avec la
-puce graphique) : accueil 6 / 2 / 1 ms en 0.10.0, 56 / 65 / 3 ms en verre
-avant optimisation, 5 / 4 / 3 ms après (mais une image sur dix dépasse encore
-130 ms sur le fil principal) ; grille 4 / 4 / 2 ms en 0.10.0, 3 / 8 / 17 ms
-avant, 2 / 8 / 7 ms après.
+Ce qui coûtait, trouvé avec une version d’essai à interrupteurs (un dessin
+coupé à la fois), et ce qui a été fait, avant Android 12L seulement sauf
+mention :
 
-Ce que les optimisations ont changé : le flou des tuiles n’est plus recalculé
-à chaque image de l’animation du focus, la puce graphique ne redessine plus
-les halos, l’ambiance et le mur à chaque image, et l’app ne dessine plus en
-continu pendant un défilement. Leur prix : 40 Mo de mémoire graphique de plus.
+- **Flou refait à chaque image de l’animation du focus** (56 ms par image sur
+  le fil principal). Haze 1.7.1 y relance le flou RenderScript à chaque dessin
+  de son élément et à chaque changement de position, agrandissement de couche
+  compris ; pire, un seul élément replacé fait refaire le flou de tout le
+  verre de l’écran (six surfaces sur l’accueil). Sur une surface focalisable
+  en verre flouté : l’agrandissement est appliqué au dessin, l’élément
+  focalisé ne passe plus au premier plan (la fin de son halo passe sous le
+  voisin dessiné après lui), et le verre est un élément à part, gardé en
+  texture, dont le modificateur de mise en page est conservé d’une
+  recomposition à l’autre.
+- **Puce graphique saturée** (17 à 20 ms d’échange par image) : le décor, qui
+  ne bouge pas, est gardé en texture, et la source du flou a sa propre couche.
+- **Halo de focus** (toutes versions d’Android) : rendu une fois dans une
+  petite image, puis étiré et teinté, au lieu d’un flou recalculé à chaque
+  image de l’agrandissement.
+- **Fondu du bas de la grille** (toutes versions) : seule la bande du fondu
+  passe par une couche hors écran, pas toute la grille.
+- **Rattrapage du flou** : trois temps (80, 200, 450 ms) au lieu d’une image à
+  chaque rafraîchissement, qui faisait dessiner l’app en continu.
 
-Ce qui reste, non établi : sur l’accueil, des à-coups à chaque déplacement du
-focus (pistes : le halo de focus, redessiné pendant l’agrandissement, l’ombre
-de la tuile, un flou relancé au changement de focus) ; dans la grille, une
-puce graphique trois fois plus chargée qu’en 0.10.0 (pistes : la couche du
-fondu du bas, les coins arrondis, le halo). Le Direct et le lecteur n’ont pas
-été mesurés.
+Ce qui reste : la grille à 84 % contre 92 % (puce graphique et commandes de
+dessin plus chargées qu’en 0.10.0 ; cause non établie), 70 Mo de mémoire de
+plus qu’en 0.10.0, 20 ms de plus au démarrage. Le Direct et le lecteur n’ont
+pas été mesurés.
 
 Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
 film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »
