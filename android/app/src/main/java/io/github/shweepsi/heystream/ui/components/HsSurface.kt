@@ -1,5 +1,6 @@
 package io.github.shweepsi.heystream.ui.components
 
+import android.os.Build
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -147,6 +149,10 @@ fun HsSurface(
     // Verre flouté : le voile, le liseré et le contenu vont dans une couche à part, pour que
     // l'animation du focus ne redessine pas le flou (avant Android 12L, Haze le recalcule à chaque dessin).
     val blurredGlass = !selected && fill == null && glass != null && hazeState != null
+    // Avant Android 12L, Haze refait le flou dès que la position de l'élément change, agrandissement
+    // de couche compris : toute l'animation du focus relançait le flou (mesuré sur la Mi Box). Là,
+    // l'agrandissement est donc appliqué au dessin, que Haze ne voit pas.
+    val drawScaled = blurredGlass && Build.VERSION.SDK_INT < LIVE_BLUR_SDK
     val (glowStrength, glowRadius) = when (focusStyle) {
         FocusStyle.Glass -> 0.60f to 30.dp
         FocusStyle.Ring -> 0.75f to 28.dp
@@ -157,8 +163,10 @@ fun HsSurface(
         modifier = modifier
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                if (!drawScaled) {
+                    scaleX = scale
+                    scaleY = scale
+                }
                 // Ombre douce sous le verre focalisé et agrandi, s'il a un fond :
                 // sous un fond transparent, l'ombre dessinerait une tache grise.
                 if (focused && focusStyle == FocusStyle.Glass && focusScale > 1f && hasBackground) {
@@ -166,6 +174,16 @@ fun HsSurface(
                     shadowElevation = FOCUS_SHADOW.toPx()
                 }
             }
+            .then(
+                if (drawScaled) {
+                    Modifier.drawWithContent {
+                        val factor = scale
+                        scale(factor) { this@drawWithContent.drawContent() }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             // Halo hors de la découpe : il déborde autour de la forme.
             .focusGlow({ focusAmount.value * glowStrength }, shape, colors.primary, glowRadius)
             .then(

@@ -58,6 +58,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -101,6 +102,7 @@ import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.toUiText
 import java.text.NumberFormat
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
@@ -489,7 +491,10 @@ private val GRID_FADE_SIDE_ROOM = 32.dp
 /**
  * Bas de la grille : son propre contenu s'efface vers le transparent sur
  * [GRID_FADE_HEIGHT] (masque d'opacité dans une couche hors écran), le vrai
- * fond se voit à travers ; aucun rectangle posé dessus. La couche déborde de
+ * fond se voit à travers ; aucun rectangle posé dessus. Seule la bande du
+ * fondu passe par la couche hors écran : le reste de la grille est dessiné
+ * directement (une couche de toute la grille, refaite à chaque image d'un
+ * défilement, chargeait la puce graphique de la Mi Box). La bande déborde de
  * [GRID_FADE_SIDE_ROOM] de chaque côté, contenu décalé d'autant : le halo des
  * affiches des colonnes du bord n'est pas rogné, et rien ne bouge (ni la mise
  * en page, ni les zones d'appui). Dessiné seulement : ni focus, ni appui.
@@ -499,14 +504,21 @@ private fun Modifier.fadeOutBottom(): Modifier = drawWithCache {
     val room = GRID_FADE_SIDE_ROOM.roundToPx()
     val fade = GRID_FADE_HEIGHT.toPx().coerceAtMost(size.height)
     val top = size.height - fade
-    val wide = IntSize(ceil(size.width).toInt() + room * 2, ceil(size.height).toInt())
-    val mask = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = top, endY = size.height)
+    // Bande du fondu, calée sur un pixel entier.
+    val bandTop = floor(top).toInt()
+    val band = IntSize(ceil(size.width).toInt() + room * 2, ceil(size.height).toInt() - bandTop)
+    val maskTop = top - bandTop
+    val mask = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = maskTop, endY = maskTop + fade)
     onDrawWithContent {
-        layer.record(size = wide) {
-            translate(left = room.toFloat()) { this@onDrawWithContent.drawContent() }
-            drawRect(brush = mask, topLeft = Offset(0f, top), size = Size(wide.width.toFloat(), fade), blendMode = BlendMode.DstIn)
+        // Au-dessus de la bande : la grille telle quelle, débord des côtés compris.
+        clipRect(left = -room.toFloat(), top = 0f, right = size.width + room, bottom = bandTop.toFloat()) {
+            this@onDrawWithContent.drawContent()
         }
-        layer.topLeft = IntOffset(-room, 0)
+        layer.record(size = band) {
+            translate(left = room.toFloat(), top = -bandTop.toFloat()) { this@onDrawWithContent.drawContent() }
+            drawRect(brush = mask, topLeft = Offset(0f, maskTop), size = Size(band.width.toFloat(), fade), blendMode = BlendMode.DstIn)
+        }
+        layer.topLeft = IntOffset(-room, bandTop)
         drawLayer(layer)
     }
 }
