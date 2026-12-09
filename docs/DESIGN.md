@@ -60,9 +60,14 @@ posé dans un autre.
   (`LocalBackdropRedraw`). Ce flou est calculé hors du dessin, et Haze ne
   redemande pas d’image quand il est prêt : sur un écran immobile, le verre
   gardait l’ancien fond jusqu’au prochain mouvement (vu sur la Mi Box le
-  2026-12-09). Après chaque changement du décor, l’app demande donc des
-  images pendant 0,7 s, puis redessine une dernière fois la source
+  2026-12-09). Après chaque changement du décor, l’app demande donc une image
+  à 80 puis 200 ms, puis redessine une dernière fois la source à 450 ms
   (`settleBlur`).
+- Avant Android 12L toujours, pour la fluidité (voir « Mesures sur la Mi
+  Box ») : la source du flou a sa propre couche, le décor (fixe) est gardé en
+  texture, et sur une surface focalisable en verre le voile, le liseré et le
+  contenu sont dans une couche à part, pour que l’animation du focus ne
+  relance pas le flou.
 - **Jamais de flou sur la vidéo ni dans les fenêtres modales** : sur la vidéo,
   `Modifier.chrome` (teinte `chromeFill` et bordure, sans flou).
 
@@ -135,6 +140,40 @@ Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens
   Environ 46 dp de hauteur et 60 dp de largeur gagnés ; en sortant du Direct
   plein écran ou du lecteur, les barres restent masquées. Tablette et TV
   inchangées.
+
+### Mesures sur la Mi Box (2026-12-09)
+
+Mi Box S 2e génération, Android 11, 1080p. Images réellement présentées par
+la fenêtre de l’app (`dumpsys SurfaceFlinger --latency`) ; les compteurs de
+`gfxinfo` ne valent rien ici : ils comptent aussi les surfaces hors écran du
+flou RenderScript. Accueil : 24 déplacements du focus entre les tuiles.
+Grille : Films › ACTION, 30 appuis « bas » espacés. Une image « sautée » est
+un écart de plus d’une période et demie entre deux images, pendant que l’app
+anime. Médianes de deux ou trois passes.
+
+| Version | Démarrage | Accueil, images sautées | Grille, images sautées | Mémoire (PSS) |
+|---|---|---|---|---|
+| 0.10.0, sans verre | 364 ms | 0 | 31 | 101 Mo |
+| Verre, avant optimisation (`cdf3a0b`) | 386 ms | 236 | 262 | 167 Mo |
+| Verre, optimisé (`4d6be99`) | 400 ms | 95 | 184 | 207 Mo |
+
+Par image, en médiane (fil principal / commandes de dessin / échange avec la
+puce graphique) : accueil 6 / 2 / 1 ms en 0.10.0, 56 / 65 / 3 ms en verre
+avant optimisation, 5 / 4 / 3 ms après (mais une image sur dix dépasse encore
+130 ms sur le fil principal) ; grille 4 / 4 / 2 ms en 0.10.0, 3 / 8 / 17 ms
+avant, 2 / 8 / 7 ms après.
+
+Ce que les optimisations ont changé : le flou des tuiles n’est plus recalculé
+à chaque image de l’animation du focus, la puce graphique ne redessine plus
+les halos, l’ambiance et le mur à chaque image, et l’app ne dessine plus en
+continu pendant un défilement. Leur prix : 40 Mo de mémoire graphique de plus.
+
+Ce qui reste, non établi : sur l’accueil, des à-coups à chaque déplacement du
+focus (pistes : le halo de focus, redessiné pendant l’agrandissement, l’ombre
+de la tuile, un flou relancé au changement de focus) ; dans la grille, une
+puce graphique trois fois plus chargée qu’en 0.10.0 (pistes : la couche du
+fondu du bas, les coins arrondis, le halo). Le Direct et le lecteur n’ont pas
+été mesurés.
 
 Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
 film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »

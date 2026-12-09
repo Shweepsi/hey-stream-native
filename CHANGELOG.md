@@ -47,6 +47,13 @@ Direct et le lecteur n’y ont pas été ouverts.
   81), avec des écarts resserrés. Le Direct ne change pas.
 - **Ambiance d’une affiche sans couleur** : au lieu d’un fond gris et plat,
   l’image s’efface en partie et les halos de couleur reviennent.
+- **Fluidité sur la Mi Box (Android 11)** : mesurée, la version en verre
+  perdait beaucoup d’images (accueil : 236 par passe contre 0 en 0.10.0 ;
+  grille : 262 contre 31). Le flou n’est plus recalculé pendant l’animation
+  du focus, le décor fixe est gardé en texture et le rattrapage du flou ne
+  fait plus dessiner l’app en continu : 95 et 184 images sautées, pour 40 Mo
+  de mémoire de plus. Encore loin de la 0.10.0 (`docs/DESIGN.md`, « Mesures
+  sur la Mi Box »).
 - **Mur de l’accueil resté vide** : après une première connexion ou une mise
   à jour, le mur n’avait pas d’affiches jusqu’au prochain lancement ; il est
   relu dès que le catalogue est rafraîchi.
