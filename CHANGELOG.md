@@ -8,8 +8,9 @@ Une entrée par version, la plus récente en haut. La version vient de
 
 Habillage verre : l’app prend l’apparence de HeyWatchlist. **Branche d’essai** :
 les règles de performance de `docs/MATERIEL.md` (Mi Box S 2e génération, 2 Go)
-y sont levées, le flou et les fonds animés ne sont pas ménagés. Rien n’a été
-vu sur un appareil, seulement sur les captures de la CI.
+y sont levées, le flou et les fonds animés ne sont pas ménagés. Vu sur la
+Mi Box (Android 11) le 2026-12-09 : accueil, Films, Séries et fiche film ; le
+Direct et le lecteur n’y ont pas été ouverts.
 
 - **Jetons et formes** : nouvelles couleurs (fond `#0C0C0F`, verre, bleu
   d’accent), formes à grands rayons (`Hs.shapes`), thème toujours sombre ; les
@@ -36,6 +37,13 @@ vu sur un appareil, seulement sur les captures de la CI.
 - **Android 11 et 12** : le mur d’affiches ne défile pas et l’ambiance change
   sans fondu ; une image du mur chargée ou une nouvelle ambiance redessine la
   source du flou, pour que le verre la suive.
+- **Verre en retard sur le fond (Android 11 et 12)** : sur un écran immobile,
+  le verre gardait l’ancien fond (panneau resté bleu sur une ambiance brune)
+  jusqu’au prochain appui ; il suit maintenant le fond en une fraction de
+  seconde.
+- **Mur de l’accueil resté vide** : après une première connexion ou une mise
+  à jour, le mur n’avait pas d’affiches jusqu’au prochain lancement ; il est
+  relu dès que le catalogue est rafraîchi.
 - **Bas de la grille des Films et Séries** : les affiches s’effacent vers le
   transparent, sans rectangle sombre, et la dernière rangée remonte au-dessus
   du fondu.

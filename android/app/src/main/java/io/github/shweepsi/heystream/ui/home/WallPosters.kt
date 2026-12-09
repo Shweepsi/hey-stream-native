@@ -19,9 +19,11 @@ const val WALL_POSTERS = 44
 
 /**
  * Affiches du mur de l'accueil : les derniers films et séries ajoutés, lus une
- * seule fois par compte. Contrôle parental déverrouillé : mur vide (pas
- * d'affiche adulte au fond de l'accueil), et pas de relecture une fois le code
- * saisi.
+ * seule fois par compte. Un mur resté vide est relu quand le catalogue est
+ * rafraîchi ([reloadIfEmpty]) : au premier téléchargement, ou après une mise à
+ * jour de l'app qui apporte les dates d'ajout, la première lecture ne trouve
+ * rien. Contrôle parental déverrouillé : mur vide (pas d'affiche adulte au
+ * fond de l'accueil), et pas de relecture une fois le code saisi.
  */
 class WallPosters(
     private val unlocked: suspend () -> Boolean,
@@ -39,6 +41,10 @@ class WallPosters(
         // pas au démarrage : la première lecture n'est pas jetée.
         scope.launch {
             session.signIns.drop(1).collect { reset() }
+        }
+        // Catalogue rafraîchi : le mur, s'il était resté vide, a peut-être de quoi s'afficher.
+        scope.launch {
+            session.catalogVersion.drop(1).collect { reloadIfEmpty() }
         }
     }
 
@@ -74,6 +80,12 @@ class WallPosters(
             _urls.value = read
             done = true
         }
+    }
+
+    /** Catalogue rafraîchi : relit les affiches si le mur est vide, sinon ne touche à rien. Ne lève rien. */
+    suspend fun reloadIfEmpty() {
+        lock.withLock { if (_urls.value.isEmpty()) done = false }
+        load()
     }
 
     /** Oublie les affiches (changement de compte, déconnexion) : la prochaine [load] relit. */

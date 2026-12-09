@@ -57,7 +57,12 @@ posé dans un autre.
 - Avant Android 12L, Haze ne refait le flou que lorsque la source se
   redessine : le mur d’affiches ne défile pas, l’ambiance change sans fondu,
   et une image du mur chargée ou une nouvelle ambiance redessine la source
-  (`LocalBackdropRedraw`).
+  (`LocalBackdropRedraw`). Ce flou est calculé hors du dessin, et Haze ne
+  redemande pas d’image quand il est prêt : sur un écran immobile, le verre
+  gardait l’ancien fond jusqu’au prochain mouvement (vu sur la Mi Box le
+  2026-12-09). Après chaque changement du décor, l’app demande donc des
+  images pendant 0,7 s, puis redessine une dernière fois la source
+  (`settleBlur`).
 - **Jamais de flou sur la vidéo ni dans les fenêtres modales** : sur la vidéo,
   `Modifier.chrome` (teinte `chromeFill` et bordure, sans flou).
 
@@ -68,9 +73,10 @@ posé dans un autre.
   défilement lent, voile par-dessus (`wallVeilAlpha` : à plat et sombre sur
   les bandes du haut et du bas, plus clair au centre). Le mur ne montre que
   les affiches déjà dans le cache d’images : parcourir une fois Films ›
-  Récents et Séries › Récents pour le remplir. Après une première connexion,
-  le mur garde ses affiches dessinées (sans images) jusqu’au prochain
-  lancement de l’app.
+  Récents et Séries › Récents pour le remplir. Les affiches sont lues une fois par compte ;
+  si cette lecture ne trouve rien (première connexion, ou mise à jour depuis
+  une version sans dates d’ajout), le mur est relu au rafraîchissement
+  suivant du catalogue (`WallPosters.reloadIfEmpty`).
   Sur Android 11 et 12 (avant 12L), il ne défile pas.
 - **Ambiance** (`AmbientBackdrop`, fiches et grilles) : l’image de l’élément
   focalisé, floutée, derrière les panneaux ; halos si l’image manque. Sur

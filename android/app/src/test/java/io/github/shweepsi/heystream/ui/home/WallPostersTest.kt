@@ -51,6 +51,22 @@ class WallPostersTest {
         movies = emptyList(); wall.load(); assertEquals(emptyList<String>(), wall.urls.value)
     }
 
+    @Test fun aWallLeftEmptyIsReadAgainAfterARefresh() = runTest {
+        movies = emptyList(); wall.load()
+        movies = listOf(item(1, "a")); wall.reloadIfEmpty()
+        assertEquals(listOf("a"), wall.urls.value)
+    }
+
+    @Test fun aFilledWallIsNotReadAgainAfterARefresh() = runTest {
+        wall.load(); movies = listOf(item(7, "c")); wall.reloadIfEmpty()
+        assertEquals(listOf("a", "b"), wall.urls.value); assertEquals(2, reads)
+    }
+
+    @Test fun aRefreshWhileUnlockedLeavesTheWallEmpty() = runTest {
+        unlocked = true; wall.load(); movies = listOf(item(9, "adulte")); wall.reloadIfEmpty()
+        assertEquals(emptyList<String>(), wall.urls.value); assertEquals(0, reads)
+    }
+
     @Test fun resetForgetsThePreviousAccount() = runTest {
         wall.load(); wall.reset(); assertEquals(emptyList<String>(), wall.urls.value)
         movies = listOf(item(7, "c")); wall.load(); assertEquals(listOf("c"), wall.urls.value)
