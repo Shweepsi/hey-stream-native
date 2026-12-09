@@ -151,7 +151,10 @@ fun HsSurface(
     val blurredGlass = !selected && fill == null && glass != null && hazeState != null
     // Avant Android 12L, Haze refait le flou dès que la position de l'élément change, agrandissement
     // de couche compris : toute l'animation du focus relançait le flou (mesuré sur la Mi Box). Là,
-    // l'agrandissement est donc appliqué au dessin, que Haze ne voit pas.
+    // l'agrandissement est donc appliqué au dessin, que Haze ne voit pas. Et l'élément focalisé ne
+    // passe pas au premier plan : le replacer faisait refaire le flou de tout le verre de l'écran
+    // (six surfaces sur l'accueil, 40 à 90 ms chacune) ; la fin de son halo passe alors sous le voisin
+    // dessiné après lui.
     val drawScaled = blurredGlass && Build.VERSION.SDK_INT < LIVE_BLUR_SDK
     val (glowStrength, glowRadius) = when (focusStyle) {
         FocusStyle.Glass -> 0.60f to 30.dp
@@ -161,7 +164,7 @@ fun HsSurface(
     val ringWidth = Hs.dimens.focusBorder
     Box(
         modifier = modifier
-            .zIndex(if (focused) 1f else 0f)
+            .zIndex(if (focused && !drawScaled) 1f else 0f)
             .graphicsLayer {
                 if (!drawScaled) {
                     scaleX = scale
