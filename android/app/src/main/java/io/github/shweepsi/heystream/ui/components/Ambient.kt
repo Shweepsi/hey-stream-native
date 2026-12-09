@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,6 +37,15 @@ import kotlinx.coroutines.withContext
 
 /** Luminance relative la plus haute d'un point de l'ambiance : le texte reste lisible dessus. */
 internal const val AMBIENT_MAX_LUMINANCE = 0.13f
+
+/** Part de couleur ([colorfulness]) en dessous de laquelle l'ambiance s'efface le plus ([AMBIENT_FADED_OPACITY]). */
+internal const val AMBIENT_GREY = 0.05f
+
+/** Part de couleur à partir de laquelle l'ambiance est montrée entière. */
+internal const val AMBIENT_COLORFUL = 0.25f
+
+/** Opacité d'une ambiance sans couleur (affiche blanche, grise, en noir et blanc). */
+internal const val AMBIENT_FADED_OPACITY = 0.35f
 
 /** Voile de l'ambiance sous la grille d'affiches : en haut, en bas. */
 const val AMBIENT_GRID_TOP = 0.60f
@@ -105,6 +115,39 @@ internal fun ambientBitmap(source: Bitmap): Bitmap {
     return out
 }
 
+/**
+ * Part de couleur d'une image, de 0 (grise) à 1 (couleurs pures) : l'écart
+ * entre la plus forte et la plus faible composante de chaque pixel, rapporté
+ * à la plus forte ; les pixels clairs comptent plus que les sombres.
+ */
+internal fun colorfulness(pixels: IntArray): Float {
+    var spread = 0L
+    var peak = 0L
+    for (p in pixels) {
+        val r = (p shr 16) and 0xFF
+        val g = (p shr 8) and 0xFF
+        val b = p and 0xFF
+        val max = maxOf(r, g, b)
+        spread += max - minOf(r, g, b)
+        peak += max
+    }
+    return if (peak == 0L) 0f else spread.toFloat() / peak
+}
+
+/**
+ * Opacité de l'ambiance selon sa part de couleur : une affiche blanche, grise
+ * ou en noir et blanc donnait un fond gris et plat (vu sur la Mi Box). Elle
+ * s'efface donc en partie, jusqu'à [AMBIENT_FADED_OPACITY], et les halos du
+ * fond gardent de la couleur à l'écran.
+ */
+internal fun ambientOpacity(colorfulness: Float): Float {
+    val t = ((colorfulness - AMBIENT_GREY) / (AMBIENT_COLORFUL - AMBIENT_GREY)).coerceIn(0f, 1f)
+    return AMBIENT_FADED_OPACITY + (1f - AMBIENT_FADED_OPACITY) * t
+}
+
+/** Une ambiance prête à dessiner : l'image, et l'opacité que sa part de couleur lui laisse ([ambientOpacity]). */
+private class AmbientLook(val image: ImageBitmap, val opacity: Float)
+
 /** Une passe de flou de boîte : horizontale puis verticale, bords répétés. */
 private fun boxBlur(pixels: IntArray, width: Int, height: Int, radius: Int) {
     val buffer = IntArray(pixels.size)
@@ -139,14 +182,19 @@ private fun blurLine(from: IntArray, to: IntArray, lines: Int, length: Int, line
 internal fun <T> Flow<T>.settled(millis: Long = 300): Flow<T> = debounce(millis).distinctUntilChanged()
 
 /** Ambiance de [url] : lue dans le cache seulement (comme [wallRequest]), petite, pixels lisibles. */
-private suspend fun loadAmbient(context: PlatformContext, url: String): ImageBitmap? {
+private suspend fun loadAmbient(context: PlatformContext, url: String): AmbientLook? {
     val request = wallRequest(context, url).newBuilder()
         .size(AMBIENT_SOURCE_SIZE)
         .allowHardware(false)
         .build()
     val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return null
     return withContext(Dispatchers.Default) {
-        runCatching { ambientBitmap(result.image.toBitmap()).asImageBitmap() }.getOrNull()
+        runCatching {
+            val bitmap = ambientBitmap(result.image.toBitmap())
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            AmbientLook(bitmap.asImageBitmap(), ambientOpacity(colorfulness(pixels)))
+        }.getOrNull()
     }
 }
 
@@ -156,7 +204,8 @@ private suspend fun loadAmbient(context: PlatformContext, url: String): ImageBit
  * cadre, en fondu de 300 ms (aucun sans animations, ni avant Android
  * 12L : [decorMoves]). Image absente du cache ou illisible : les halos seuls, sans
  * voile. L'image est recouverte d'un voile du fond, de [dimTop] en haut à
- * [dimBottom] en bas, qui se fond avec elle. Chaque nouvelle ambiance
+ * [dimBottom] en bas, qui se fond avec elle. Une affiche sans couleur s'efface
+ * en partie devant les halos ([ambientOpacity]). Chaque nouvelle ambiance
  * redessine la source du flou ([LocalBackdropRedraw]). Décoratif : rien pour
  * le lecteur d'écran.
  */
@@ -165,7 +214,7 @@ fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier
     val context = LocalContext.current
     val moves = decorMoves(Build.VERSION.SDK_INT, rememberAnimationsEnabled())
     val redraw = LocalBackdropRedraw.current
-    var ambient by remember { mutableStateOf<ImageBitmap?>(null) }
+    var ambient by remember { mutableStateOf<AmbientLook?>(null) }
     LaunchedEffect(imageUrl, context) {
         ambient = if (imageUrl.isNullOrBlank()) null else loadAmbient(context, imageUrl)
         redraw()
@@ -182,7 +231,7 @@ fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier
                 animationSpec = tween(CROSSFADE_MILLIS),
                 modifier = Modifier.matchParentSize(),
                 label = "ambient",
-            ) { bitmap -> AmbientImage(bitmap, veil) }
+            ) { look -> AmbientImage(look, veil) }
         } else {
             // Sans fondu : l'image change en une fois, sans couche animée que le flou ne suivrait pas.
             Box(Modifier.matchParentSize()) { AmbientImage(ambient, veil) }
@@ -192,12 +241,12 @@ fun AmbientBackdrop(imageUrl: String?, dimTop: Float, dimBottom: Float, modifier
 
 /** L'image d'ambiance et son voile ; sans image, rien : les halos restent entiers. */
 @Composable
-private fun AmbientImage(bitmap: ImageBitmap?, veil: Brush) {
-    // Le voile va avec l'image et se fond avec elle.
-    if (bitmap != null) {
-        Box(Modifier.fillMaxSize()) {
+private fun AmbientImage(look: AmbientLook?, veil: Brush) {
+    // Le voile va avec l'image et se fond avec elle ; l'opacité porte sur les deux ensemble.
+    if (look != null) {
+        Box(if (look.opacity < 1f) Modifier.fillMaxSize().alpha(look.opacity) else Modifier.fillMaxSize()) {
             Image(
-                bitmap = bitmap,
+                bitmap = look.image,
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.matchParentSize(),

@@ -30,9 +30,15 @@ data class HsDimens(
     /** Logo de chaîne (16:10 environ). */
     val channelLogoWidth: Dp,
     val channelLogoHeight: Dp,
-    /** Largeur des panneaux du direct et des films / séries. */
+    /** Largeur des panneaux du direct. */
     val categoriesPanelWidth: Dp,
     val channelsPanelWidth: Dp,
+    /**
+     * Largeur du panneau des catégories des films / séries. Sur TV, plus large
+     * que celui du direct (où il prendrait la place de l'aperçu vidéo) : un nom
+     * comme « |FR| ✪ CRIME THRILLER DRAME » y tient sans être coupé.
+     */
+    val vodCategoriesPanelWidth: Dp,
     /** Grille d'affiches : colonnes fixes (TV, téléphone), sinon largeur minimale (tablette). */
     val posterColumns: Int,
     val posterMinWidth: Dp,
@@ -70,9 +76,11 @@ val TvDimens = HsDimens(
     channelLogoHeight = 24.dp,
     categoriesPanelWidth = 180.dp,
     channelsPanelWidth = 285.dp,
+    vodCategoriesPanelWidth = 244.dp,
     posterColumns = 7,
     posterMinWidth = 110.dp,
-    posterGapHorizontal = 16.dp,
+    // 12 dp comme entre les rangées : rend aux affiches une part de ce que prend le panneau élargi.
+    posterGapHorizontal = 12.dp,
     posterGapVertical = 12.dp,
     icon = 16.dp,
     iconLarge = 48.dp,
@@ -97,6 +105,7 @@ val TouchDimens = HsDimens(
     channelLogoHeight = 32.dp,
     categoriesPanelWidth = 220.dp,
     channelsPanelWidth = 360.dp,
+    vodCategoriesPanelWidth = 220.dp,
     posterColumns = 0,
     posterMinWidth = 108.dp,
     posterGapHorizontal = 16.dp,

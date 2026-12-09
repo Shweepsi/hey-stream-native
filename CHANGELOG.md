@@ -41,6 +41,12 @@ Direct et le lecteur n’y ont pas été ouverts.
   le verre gardait l’ancien fond (panneau resté bleu sur une ambiance brune)
   jusqu’au prochain appui ; il suit maintenant le fond en une fraction de
   seconde.
+- **Noms de catégories coupés (TV)** : le panneau des catégories des Films et
+  Séries passe de 180 à 244 dp, celui des Réglages de 210 à 230 dp ; les
+  affiches de la grille sont un peu plus étroites (environ 76 dp au lieu de
+  81), avec des écarts resserrés. Le Direct ne change pas.
+- **Ambiance d’une affiche sans couleur** : au lieu d’un fond gris et plat,
+  l’image s’efface en partie et les halos de couleur reviennent.
 - **Mur de l’accueil resté vide** : après une première connexion ou une mise
   à jour, le mur n’avait pas d’affiches jusqu’au prochain lancement ; il est
   relu dès que le catalogue est rafraîchi.

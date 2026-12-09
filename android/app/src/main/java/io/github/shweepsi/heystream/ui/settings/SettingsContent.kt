@@ -269,7 +269,7 @@ private fun SectionList(
 ) {
     val dimens = Hs.dimens
     val focusManager = LocalFocusManager.current
-    GlassSurface(Modifier.width(if (dimens.isTv) 210.dp else 240.dp).fillMaxHeight()) {
+    GlassSurface(Modifier.width(if (dimens.isTv) 230.dp else 240.dp).fillMaxHeight()) {
         Column(
             Modifier
                 .fillMaxSize()

@@ -40,6 +40,19 @@ class AmbientTest {
         assertEquals(32, out.width); assertTrue(Color(out.getPixel(16, 24)).luminance() <= 0.131f)
     }
 
+    @Test fun aColourlessAmbientFadesAndAColourfulOneStays() {
+        val grey = IntArray(16) { 0xFF656565.toInt() }
+        val blue = IntArray(16) { 0xFF102060.toInt() }
+        assertEquals(0f, colorfulness(grey), 0.001f)
+        assertEquals(AMBIENT_FADED_OPACITY, ambientOpacity(colorfulness(grey)), 0.001f)
+        assertEquals(1f, ambientOpacity(colorfulness(blue)), 0.001f)
+        // Entre les deux seuils, l'opacité monte avec la couleur.
+        val between = ambientOpacity((AMBIENT_GREY + AMBIENT_COLORFUL) / 2)
+        assertTrue(between > AMBIENT_FADED_OPACITY && between < 1f)
+        // Image noire : pas de division par zéro, traitée comme sans couleur.
+        assertEquals(0f, colorfulness(IntArray(4) { 0xFF000000.toInt() }), 0.001f)
+    }
+
     @Test fun settledKeepsOnlyTheLastOfAQuickRun() = runTest {
         val seen = flow { emit("a"); delay(100); emit("b"); delay(100); emit("c"); delay(1_000) }.settled(300).toList()
         assertEquals(listOf("c"), seen)

@@ -229,13 +229,13 @@ fun VodContent(
                 ) {
                     Column(
                         Modifier
-                            .width(dimens.categoriesPanelWidth)
+                            .width(dimens.vodCategoriesPanelWidth)
                             .fillMaxHeight(),
                     ) {
                         PanelLabel(title)
                         categories(Modifier.weight(1f).padding(bottom = dimens.screenVertical), PaddingValues(top = FOCUS_RING_ROOM, bottom = dimens.screenVertical))
                     }
-                    Spacer(Modifier.width(dimens.gapLarge - GRID_EDGE))
+                    Spacer(Modifier.width(dimens.gap - GRID_EDGE))
                     grid(
                         Modifier
                             .weight(1f)
@@ -257,7 +257,7 @@ fun VodContent(
                 ) {
                     Column(
                         Modifier
-                            .width(dimens.categoriesPanelWidth)
+                            .width(dimens.vodCategoriesPanelWidth)
                             .fillMaxHeight()
                             .padding(start = 8.dp),
                     ) {

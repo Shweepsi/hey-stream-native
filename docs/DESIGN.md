@@ -80,7 +80,10 @@ posé dans un autre.
   Sur Android 11 et 12 (avant 12L), il ne défile pas.
 - **Ambiance** (`AmbientBackdrop`, fiches et grilles) : l’image de l’élément
   focalisé, floutée, derrière les panneaux ; halos si l’image manque. Sur
-  Android 11 et 12, elle change sans fondu.
+  Android 11 et 12, elle change sans fondu. Une affiche sans couleur
+  (blanche, grise, en noir et blanc) donnait un fond gris et plat : l’image
+  s’efface alors en partie (jusqu’à 35 % d’opacité, `ambientOpacity`) et les
+  halos gardent de la couleur à l’écran.
 
 ### Focus de la télécommande
 
@@ -113,6 +116,15 @@ Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens
   une affiche et son titre (8 ou 10 avant), titre toujours sur deux lignes.
   En-tête sur une ligne : nom de la catégorie en `title` et, à droite, le
   nombre de titres. Marge intérieure du panneau des catégories : 10 dp (16 avant).
+- **Panneau des catégories des Films et Séries sur TV** (2026-12-09, après
+  l’essai sur la Mi Box) : 244 dp au lieu de 180 (`vodCategoriesPanelWidth`),
+  pour qu’un nom comme « |FR| ✪ CRIME THRILLER DRAME » ne soit plus coupé ;
+  un nom plus long encore reste coupé, et défile au focus. Pour que les
+  affiches y perdent peu : 16 dp entre le panneau et la grille (24 avant) et
+  12 dp entre deux affiches (16 avant) ; une affiche fait environ 76 dp de
+  large (81 avant). Le panneau du Direct reste à 180 dp : l’élargir prendrait
+  la place de l’aperçu vidéo. Panneau des rubriques des Réglages : 230 dp sur
+  TV (210 avant), « Catégories masquées » y tient sans défiler.
 - **Fiche film** (TV, tablette) : affiche de 300 dp de large (2:3) ; la carte
   de verre a la hauteur de l’affiche (titre, infos et résumé en haut, reprise
   et boutons en bas) ; **résumé de 6 lignes au plus** (4 au téléphone). Écran
