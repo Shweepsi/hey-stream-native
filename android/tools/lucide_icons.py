@@ -20,6 +20,9 @@ ICONS = [
     "volume-2", "wifi-off", "x",
 ]
 
+# Icônes aussi dessinées remplies (« HeartFilled » : même tracé que « Heart »).
+FILLED = ["heart"]
+
 
 def num(v):
     return float(v)
@@ -81,6 +84,11 @@ def main():
     for name in ICONS:
         paths = ", ".join(json.dumps(to_path(tag, attrs)) for tag, attrs in nodes[name])
         lines.append(f"    val {kotlin_name(name)}: ImageVector by lazy {{ lucideIcon({json.dumps(name)}, {paths}) }}")
+        if name in FILLED:
+            lines.append(
+                f"    val {kotlin_name(name)}Filled: ImageVector by lazy "
+                f"{{ lucideIcon({json.dumps(name + '-filled')}, {paths}, filled = true) }}"
+            )
     lines.append("}")
     out.write_text("\n".join(lines) + "\n")
     print(f"{len(ICONS)} icônes -> {out}")

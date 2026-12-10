@@ -185,6 +185,9 @@ class LiveInteractionTest {
         compose.onNodeWithText("Info Continu").performClick()
         compose.onNodeWithText("Éco Direct").performTouchInput { longClick() }
         assertEquals(listOf("click 2", "favorite 3"), calls)
+        // Laisser finir l'animation de relâchement du voile d'appui : sinon le répartiteur
+        // d'images partagé par les tests de cette JVM reste bloqué et le suivant n'a pas son focus.
+        compose.waitForIdle()
     }
 
     private companion object {

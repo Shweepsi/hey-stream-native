@@ -3,18 +3,25 @@ package io.github.shweepsi.heystream.ui.detail
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -39,11 +47,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,12 +62,14 @@ import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.appGraph
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.FocusScale
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.LoadingState
 import io.github.shweepsi.heystream.ui.components.PanelLabel
 import io.github.shweepsi.heystream.ui.components.ProgressRail
 import io.github.shweepsi.heystream.ui.components.WatchedBadge
+import io.github.shweepsi.heystream.ui.theme.CardRadius
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
@@ -99,7 +112,7 @@ fun SeriesDetailContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    DetailFrame(sectionTitle = stringResource(R.string.detail_series), onBack = onBack) {
+    DetailFrame(imageUrl = state.header?.image, sectionTitle = stringResource(R.string.detail_series), onBack = onBack) {
         val header = state.header
         when {
             header != null -> SeriesBody(
@@ -155,64 +168,127 @@ private fun SeriesBody(
     // Épisode en cours de la série (celui du premier bouton) : comme un film commencé.
     val resumed = state.playTarget?.takeIf { it.resume }
     val resumedProgress = resumed?.progress
-    PosterLayout(header.image, Lucide.MonitorPlay) { modifier, padding, compact ->
-        LazyColumn(
-            modifier = modifier,
-            state = listState,
-            contentPadding = padding,
-        ) {
-            val blockGap = if (dimens.isTv) 18.dp else if (compact) 14.dp else 20.dp
-            item(key = "header", contentType = "header") {
-                DetailHeaderBlock(header, Modifier.padding(bottom = blockGap), compact)
-            }
-            if (resumedProgress != null) {
-                // « Vu jusqu’à … », temps restant et barre de l'épisode en cours.
-                item(key = "progress", contentType = "progress") {
-                    ProgressBlock(resumedProgress, Modifier.padding(bottom = blockGap))
-                }
-            }
-            item(key = "buttons", contentType = "buttons") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(dimens.gap),
-                    verticalArrangement = Arrangement.spacedBy(dimens.gap),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp, bottom = dimens.gapLarge),
-                ) {
-                    PrimarySeriesButton(state, first, onPlay = { playTarget(it, false) }, onRetry = onRetry)
-                    if (resumed != null) {
-                        // L'épisode en cours, lu depuis 0 (sa position enregistrée est ignorée).
-                        HsButton(
-                            text = stringResource(R.string.from_start),
-                            onClick = { playTarget(resumed.episodeId, true) },
-                            icon = Lucide.RotateCcw,
-                        )
+    val cardPadding = detailCardPadding
+    // Affiche de largeur detailPosterWidth (défaut), carte à la hauteur de son contenu.
+    PosterLayout(header.image, Lucide.MonitorPlay) { modifier, padding, compact, _ ->
+        val layoutDirection = LocalLayoutDirection.current
+        Box(modifier) {
+            // Seconde carte (saisons, épisodes) : un seul panneau de verre derrière
+            // la liste, jamais un par ligne.
+            SectionGlass(
+                listState = listState,
+                firstIndex = EPISODES_CARD_START,
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = padding.calculateStartPadding(layoutDirection), end = padding.calculateEndPadding(layoutDirection)),
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = padding,
+            ) {
+                // Première carte : titre, infos, reprise et boutons.
+                item(key = "card", contentType = "card") {
+                    DetailCard(
+                        spacing = if (dimens.isTv) 18.dp else if (compact) 14.dp else 20.dp,
+                        modifier = Modifier.padding(bottom = dimens.gapLarge),
+                    ) {
+                        DetailHeaderBlock(header, compact = compact)
+                        if (resumedProgress != null) {
+                            // « Vu jusqu’à … », temps restant et barre de l'épisode en cours.
+                            ProgressBlock(resumedProgress)
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(dimens.gap),
+                            verticalArrangement = Arrangement.spacedBy(dimens.gap),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp),
+                        ) {
+                            PrimarySeriesButton(state, first, onPlay = { playTarget(it, false) }, onRetry = onRetry)
+                            if (resumed != null) {
+                                // L'épisode en cours, lu depuis 0 (sa position enregistrée est ignorée).
+                                HsButton(
+                                    text = stringResource(R.string.from_start),
+                                    onClick = { playTarget(resumed.episodeId, true) },
+                                    icon = Lucide.RotateCcw,
+                                )
+                            }
+                            FavoriteButton(state.favorite, onToggleFavorite)
+                            if (state.episodes.isNotEmpty() || state.seasons.isNotEmpty()) {
+                                WatchedButton(state.watched, onToggleWatched, compact = compact)
+                            }
+                        }
                     }
-                    FavoriteButton(state.favorite, onToggleFavorite)
-                    if (state.episodes.isNotEmpty() || state.seasons.isNotEmpty()) {
-                        WatchedButton(state.watched, onToggleWatched, compact = compact)
+                }
+                // Seconde carte, de cette marge (indice EPISODES_CARD_START) à la marge finale.
+                item(key = "episodes-start", contentType = "card-edge") {
+                    Spacer(Modifier.height(cardPadding))
+                }
+                if (state.seasons.size > 1) {
+                    item(key = "seasons", contentType = "seasons") {
+                        SeasonTabs(state.seasons, state.selectedSeason, onSelectSeason, Modifier.padding(horizontal = cardPadding))
                     }
                 }
-            }
-            if (state.seasons.size > 1) {
-                item(key = "seasons", contentType = "seasons") {
-                    SeasonTabs(state.seasons, state.selectedSeason, onSelectSeason)
+                item(key = "episodes-label", contentType = "label") {
+                    EpisodesLabel(state, Modifier.padding(horizontal = cardPadding))
                 }
-            }
-            item(key = "episodes-label", contentType = "label") {
-                EpisodesLabel(state)
-            }
-            val showNumbers = state.episodes.any { it.title != null }
-            items(state.episodes, key = { it.id }, contentType = { "episode" }) { episode ->
-                EpisodeItem(
-                    episode = episode,
-                    // Numéros partout ou nulle part : une liste mêlant épisodes titrés et sans titre reste alignée.
-                    showNumber = showNumbers,
-                    onClick = { playEpisode(episode.id) },
-                    onToggleWatched = { onToggleEpisodeWatched(episode.id) },
-                    modifier = if (episode.id == lastPlayed) Modifier.focusRequester(restore) else Modifier,
-                )
+                val showNumbers = state.episodes.any { it.title != null }
+                items(state.episodes, key = { it.id }, contentType = { "episode" }) { episode ->
+                    EpisodeItem(
+                        episode = episode,
+                        // Numéros partout ou nulle part : une liste mêlant épisodes titrés et sans titre reste alignée.
+                        showNumber = showNumbers,
+                        onClick = { playEpisode(episode.id) },
+                        onToggleWatched = { onToggleEpisodeWatched(episode.id) },
+                        modifier = (if (episode.id == lastPlayed) Modifier.focusRequester(restore) else Modifier)
+                            .padding(horizontal = cardPadding),
+                    )
+                }
+                item(key = "episodes-end", contentType = "card-edge") {
+                    Spacer(Modifier.height(cardPadding))
+                }
             }
         }
+    }
+}
+
+/** Indice, dans la liste de la fiche, de la marge haute de la seconde carte (après la première carte). */
+private const val EPISODES_CARD_START = 1
+
+/**
+ * Carte de verre derrière les éléments de [listState] depuis l'indice
+ * [firstIndex] jusqu'au dernier, à leur place pendant le défilement : en haut
+ * de l'élément [firstIndex], en bas du dernier. Un bord hors de la liste sort
+ * du cadre avec ses coins arrondis (coupé). Rien tant que la carte est sous
+ * la liste visible.
+ */
+@Composable
+private fun SectionGlass(listState: LazyListState, firstIndex: Int, modifier: Modifier = Modifier) {
+    Box(modifier.clipToBounds()) {
+        GlassSurface(
+            Modifier.layout { measurable, constraints ->
+                // Lu à la mesure : le défilement replace la carte sans recomposer.
+                val info = listState.layoutInfo
+                val visible = info.visibleItemsInfo
+                val width = constraints.maxWidth
+                val height = constraints.maxHeight
+                // Coins arrondis rejetés hors du cadre quand un bord n'y est pas.
+                val beyond = CardRadius.roundToPx() + 1
+                val top = visible.firstOrNull { it.index == firstIndex }?.let { it.offset - info.viewportStartOffset }
+                    ?: if (visible.isNotEmpty() && visible.first().index > firstIndex) -beyond else null
+                val lastIndex = info.totalItemsCount - 1
+                val bottom = visible.lastOrNull { it.index == lastIndex }?.let { it.offset + it.size - info.viewportStartOffset }
+                    ?: (height + beyond)
+                if (top == null || lastIndex < firstIndex || bottom <= top) {
+                    // Mesurée vide, pas placée : rien à dessiner.
+                    measurable.measure(Constraints.fixed(width, 0))
+                    layout(width, height) {}
+                } else {
+                    val placeable = measurable.measure(Constraints.fixed(width, bottom - top))
+                    layout(width, height) { placeable.place(0, top) }
+                }
+            },
+        ) {}
     }
 }
 
@@ -252,9 +328,9 @@ private fun PrimarySeriesButton(
     )
 }
 
-/** Saisons : la saison choisie est mise en avant ; le focus y revient en descendant des boutons. */
+/** Saisons en pastilles : la saison choisie est mise en avant ; le focus y revient en descendant des boutons. */
 @Composable
-private fun SeasonTabs(seasons: List<Long>, selected: Long?, onSelect: (Long) -> Unit) {
+private fun SeasonTabs(seasons: List<Long>, selected: Long?, onSelect: (Long) -> Unit, modifier: Modifier = Modifier) {
     val dimens = Hs.dimens
     val selectedFocus = remember { FocusRequester() }
     // Saison reprise hors de l'écran (série longue, téléphone) : ne faire défiler
@@ -266,7 +342,7 @@ private fun SeasonTabs(seasons: List<Long>, selected: Long?, onSelect: (Long) ->
         if (start < scroll.value || start > scroll.value + scroll.viewportSize / 2) scroll.scrollTo(start)
     }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .focusRestorer(selectedFocus)
             .horizontalScroll(scroll)
@@ -280,6 +356,7 @@ private fun SeasonTabs(seasons: List<Long>, selected: Long?, onSelect: (Long) ->
             HsSurface(
                 onClick = { onSelect(season) },
                 selected = isSelected,
+                shape = Hs.shapes.pill,
                 modifier = (if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier)
                     .onPlaced { tabStarts[season] = it.positionInParent().x.toInt() }
                     .heightIn(min = dimens.minTouch),
@@ -307,9 +384,9 @@ private fun seasonName(season: Long): String =
  * ni commencé (pas d'aide permanente).
  */
 @Composable
-private fun EpisodesLabel(state: SeriesDetailState) {
+private fun EpisodesLabel(state: SeriesDetailState, modifier: Modifier = Modifier) {
     val dimens = Hs.dimens
-    Column(Modifier.padding(bottom = dimens.gapSmall), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.padding(bottom = dimens.gapSmall), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PanelLabel(stringResource(R.string.detail_episodes))
         val message = when {
             state.episodesError != null -> state.episodesError.resolve()

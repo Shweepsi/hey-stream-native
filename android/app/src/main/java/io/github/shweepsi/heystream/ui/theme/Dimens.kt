@@ -19,10 +19,6 @@ data class HsDimens(
     val gapSmall: Dp,
     val gap: Dp,
     val gapLarge: Dp,
-    /** Coins des tuiles, affiches, boutons, panneaux. */
-    val radius: Dp,
-    /** Coins des petits badges (moitié). */
-    val badgeRadius: Dp,
     /** Contour de focus. */
     val focusBorder: Dp,
     /** Hauteur minimale d'un élément activable. */
@@ -34,9 +30,15 @@ data class HsDimens(
     /** Logo de chaîne (16:10 environ). */
     val channelLogoWidth: Dp,
     val channelLogoHeight: Dp,
-    /** Largeur des panneaux du direct et des films / séries. */
+    /** Largeur des panneaux du direct. */
     val categoriesPanelWidth: Dp,
     val channelsPanelWidth: Dp,
+    /**
+     * Largeur du panneau des catégories des films / séries. Sur TV, plus large
+     * que celui du direct (où il prendrait la place de l'aperçu vidéo) : un nom
+     * comme « |FR| ✪ CRIME THRILLER DRAME » y tient sans être coupé.
+     */
+    val vodCategoriesPanelWidth: Dp,
     /** Grille d'affiches : colonnes fixes (TV, téléphone), sinon largeur minimale (tablette). */
     val posterColumns: Int,
     val posterMinWidth: Dp,
@@ -47,8 +49,12 @@ data class HsDimens(
     val iconLarge: Dp,
     /** Barre de progression. */
     val progressHeight: Dp,
-    /** Affiche d'une fiche. */
+    /** Affiche de la fiche série. */
     val detailPosterWidth: Dp,
+    /** Affiche de la fiche film (plus grande sur TV et tablette : la carte de verre prend sa hauteur). */
+    val movieDetailPosterWidth: Dp,
+    /** Lignes du résumé de la fiche film (hors écran bas). */
+    val moviePlotLines: Int,
     /** Barre du haut (au doigt). */
     val topBarHeight: Dp = 48.dp,
 )
@@ -61,24 +67,27 @@ val TvDimens = HsDimens(
     gapSmall = 8.dp,
     gap = 16.dp,
     gapLarge = 24.dp,
-    radius = 12.dp,
-    badgeRadius = 6.dp,
     focusBorder = 2.dp,
     minTouch = 32.dp,
-    categoryRowHeight = 34.dp,
-    channelRowHeight = 50.dp,
+    // Passe de densité (2026-12-08) : lignes, grille et fiche film resserrées.
+    categoryRowHeight = 30.dp,
+    channelRowHeight = 44.dp,
     channelLogoWidth = 36.dp,
     channelLogoHeight = 24.dp,
     categoriesPanelWidth = 180.dp,
     channelsPanelWidth = 285.dp,
-    posterColumns = 6,
+    vodCategoriesPanelWidth = 244.dp,
+    posterColumns = 7,
     posterMinWidth = 110.dp,
-    posterGapHorizontal = 16.dp,
-    posterGapVertical = 24.dp,
+    // 12 dp comme entre les rangées : rend aux affiches une part de ce que prend le panneau élargi.
+    posterGapHorizontal = 12.dp,
+    posterGapVertical = 12.dp,
     icon = 16.dp,
     iconLarge = 48.dp,
     progressHeight = 3.dp,
     detailPosterWidth = 255.dp,
+    movieDetailPosterWidth = 300.dp,
+    moviePlotLines = 6,
 )
 
 val TouchDimens = HsDimens(
@@ -88,8 +97,6 @@ val TouchDimens = HsDimens(
     gapSmall = 8.dp,
     gap = 16.dp,
     gapLarge = 24.dp,
-    radius = 12.dp,
-    badgeRadius = 6.dp,
     focusBorder = 2.dp,
     minTouch = 48.dp,
     categoryRowHeight = 48.dp,
@@ -98,14 +105,17 @@ val TouchDimens = HsDimens(
     channelLogoHeight = 32.dp,
     categoriesPanelWidth = 220.dp,
     channelsPanelWidth = 360.dp,
+    vodCategoriesPanelWidth = 220.dp,
     posterColumns = 0,
-    posterMinWidth = 120.dp,
+    posterMinWidth = 108.dp,
     posterGapHorizontal = 16.dp,
-    posterGapVertical = 24.dp,
+    posterGapVertical = 14.dp,
     icon = 20.dp,
     iconLarge = 48.dp,
     progressHeight = 4.dp,
     detailPosterWidth = 240.dp,
+    movieDetailPosterWidth = 300.dp,
+    moviePlotLines = 6,
 )
 
 /**
@@ -120,10 +130,14 @@ val PhoneDimens = TouchDimens.copy(
     screenVertical = 8.dp,
     minTouch = 40.dp,
     categoryRowHeight = 40.dp,
-    channelRowHeight = 48.dp,
+    channelRowHeight = 44.dp,
     channelLogoWidth = 42.dp,
     channelLogoHeight = 28.dp,
     iconLarge = 40.dp,
-    // Téléphone récent en paysage : 5 affiches par ligne.
-    posterColumns = 5,
+    // Téléphone récent en paysage : 6 affiches par ligne.
+    posterColumns = 6,
+    posterGapVertical = 12.dp,
+    // Fiche film comme la fiche série : affiche de 240 dp, résumé de 4 lignes.
+    movieDetailPosterWidth = 240.dp,
+    moviePlotLines = 4,
 )

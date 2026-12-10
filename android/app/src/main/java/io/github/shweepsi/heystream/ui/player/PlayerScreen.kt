@@ -41,6 +41,7 @@ import io.github.shweepsi.heystream.player.PlaybackStatus
 import io.github.shweepsi.heystream.player.VideoSurface
 import io.github.shweepsi.heystream.ui.appGraph
 import io.github.shweepsi.heystream.ui.theme.Hs
+import io.github.shweepsi.heystream.ui.theme.isPhone
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -228,7 +229,11 @@ private fun Subtitles(player: Player, raised: Boolean, modifier: Modifier = Modi
 /** Part de la hauteur laissée sous les sous-titres quand les commandes sont visibles. */
 private const val RAISED_SUBTITLES = 0.3f
 
-/** Au doigt, la vidéo occupe tout l'écran : barres système masquées (un glissement les rappelle). */
+/**
+ * Au doigt, la vidéo occupe tout l'écran : barres système masquées (un
+ * glissement les rappelle). Au téléphone, l'app entière est déjà en plein
+ * écran (`MainActivity`) : en sortant, on ne remontre pas les barres.
+ */
 @Composable
 private fun ImmersiveMode() {
     if (Hs.isTv) return
@@ -238,7 +243,8 @@ private fun ImmersiveMode() {
         val insets = window?.let { WindowCompat.getInsetsController(it, view) }
         insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { insets?.show(WindowInsetsCompat.Type.systemBars()) }
+        val phone = view.context.isPhone()
+        onDispose { if (!phone) insets?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 

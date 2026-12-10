@@ -115,13 +115,13 @@ class VodFocusTest {
 
     @Test
     fun leftFromTheFirstColumnGoesToTheOpenCategoryAndRightComesBack() {
-        compose.setTvContent { Paged(moviesState, movies(), focus = movieId(6)) }
-        poster(6).assertIsFocused()
+        compose.setTvContent { Paged(moviesState, movies(), focus = movieId(7)) }
+        poster(7).assertIsFocused()
         press(Key.DirectionLeft)
         // La catégorie ouverte, pas la plus proche à l'écran.
         category("Nouveautés").assertIsFocused()
         press(Key.DirectionRight)
-        poster(6).assertIsFocused()
+        poster(7).assertIsFocused()
     }
 
     @Test
@@ -129,7 +129,7 @@ class VodFocusTest {
         compose.setTvContent { Paged(moviesState, movies()) }
         press(Key.DirectionRight)
         category("Nouveautés").assertIsNotFocused()
-        assertEquals(true, (0 until 6).any { index -> runCatching { poster(index).assertIsFocused() }.isSuccess })
+        assertEquals(true, (0 until 7).any { index -> runCatching { poster(index).assertIsFocused() }.isSuccess })
     }
 
     @Test
@@ -138,7 +138,7 @@ class VodFocusTest {
         press(Key.DirectionUp)
         poster(1).assertIsFocused()
         press(Key.DirectionDown)
-        poster(7).assertIsFocused()
+        poster(8).assertIsFocused()
     }
 
     @Test
@@ -199,11 +199,11 @@ class VodFocusTest {
         press(Key.DirectionRight)
         press(Key.DirectionDown, 20)
         press(Key.DirectionRight, 2)
-        posterTitled("Film 122").assertIsFocused()
+        posterTitled("Film 142").assertIsFocused()
         press(Key.DirectionCenter)
         shown = true
         compose.waitForIdle()
-        posterTitled("Film 122").assertIsFocused()
+        posterTitled("Film 142").assertIsFocused()
     }
 
     @Test
@@ -217,7 +217,7 @@ class VodFocusTest {
         }
         press(Key.DirectionRight)
         press(Key.DirectionDown, 14)
-        posterTitled("Film 83").assertIsFocused()
+        posterTitled("Film 97").assertIsFocused()
     }
 
     @Test

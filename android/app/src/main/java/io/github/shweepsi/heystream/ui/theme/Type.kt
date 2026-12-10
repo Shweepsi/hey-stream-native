@@ -21,6 +21,12 @@ val Inter = FontFamily(
 )
 
 /**
+ * Plus Jakarta Sans ExtraBold (licence OFL), la police du studio du
+ * propriétaire, celle du « Hey » de HeyWatchlist : le mot « Hey Stream » du logo.
+ */
+val BrandFont = FontFamily(Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold))
+
+/**
  * Styles de texte. TV : maquettes 1280 × 720 ramenées à 960 × 540 dp
  * (× 0,75), bornées par le tableau de docs/DESIGN.md (12 sp au moins).
  */

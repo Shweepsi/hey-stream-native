@@ -4,6 +4,80 @@ Une entrée par version, la plus récente en haut. La version vient de
 `[workspace.package] version` dans `Cargo.toml` (voir `docs/DECISIONS.md`,
 « Versions »).
 
+## 0.11.0 — 2026-12-07
+
+Habillage verre : l’app prend l’apparence de HeyWatchlist. **Branche d’essai** :
+les règles de performance de `docs/MATERIEL.md` (Mi Box S 2e génération, 2 Go)
+y sont levées, le flou et les fonds animés ne sont pas ménagés. Vu sur la
+Mi Box (Android 11) le 2026-12-09 : accueil, Films, Séries et fiche film ; le
+Direct et le lecteur n’y ont pas été ouverts.
+
+- **Jetons et formes** : nouvelles couleurs (fond `#0C0C0F`, verre, bleu
+  d’accent), formes à grands rayons (`Hs.shapes`), thème toujours sombre ; les
+  captures des tests Roborazzi sont publiées en artefact de la CI.
+- **Composants** : panneaux de verre floutés, boutons (un principal en
+  dégradé bleu par écran), lignes et cartes au focus clair de la télécommande,
+  affiches arrondies, badges, rails de progression et logos de chaînes
+  refaits ; l’interrupteur allumé est plus lisible.
+- **Accueil** : un mur d’affiches en défilement lent derrière des panneaux de
+  verre teintés sombres, et des halos de couleur quand il n’y a pas d’affiche.
+- **Films et Séries** : catégories dans un panneau de verre, grille d’affiches
+  sur le fond à halos. Le fond ne suit plus l’affiche focalisée pendant le
+  défilement (inutile, et le flou du panneau était refait à chaque
+  déplacement) : l’ambiance d’une affiche n’apparaît qu’à l’ouverture de sa
+  fiche. Mesuré sur la Mi Box : la grille passe de 51 à 57 images/s (55 en
+  0.10.0).
+- **Fiches** : ambiance de l’affiche en fond, résumé et boutons sur du verre ;
+  le bouton « Lecture » est le bouton principal.
+- **Direct** : chaînes, catégories et aperçu sur du verre ; sur l’aperçu vidéo,
+  des bandeaux translucides sans flou.
+- **Lecteur** : commandes et barres sur fond translucide sans flou, jamais de
+  flou sur la vidéo.
+- **Connexion et recherche** : mur d’affiches derrière le formulaire de
+  connexion, champs en pastille, recherche sur verre.
+- **Réglages et fenêtres modales** : rubriques et contenu sur du verre ;
+  fenêtres modales sur un verre presque opaque (pas de flou dans un dialogue).
+- **Android 11 et 12** : le mur d’affiches ne défile pas et l’ambiance change
+  sans fondu ; une image du mur chargée ou une nouvelle ambiance redessine la
+  source du flou, pour que le verre la suive.
+- **Verre en retard sur le fond (Android 11 et 12)** : sur un écran immobile,
+  le verre gardait l’ancien fond (panneau resté bleu sur une ambiance brune)
+  jusqu’au prochain appui ; il suit maintenant le fond en une fraction de
+  seconde.
+- **Noms de catégories coupés (TV)** : le panneau des catégories des Films et
+  Séries passe de 180 à 244 dp, celui des Réglages de 210 à 230 dp ; les
+  affiches de la grille sont un peu plus étroites (environ 76 dp au lieu de
+  81), avec des écarts resserrés. Le Direct ne change pas.
+- **Ambiance d’une affiche sans couleur** : au lieu d’un fond gris et plat,
+  l’image s’efface en partie et les halos de couleur reviennent.
+- **Logo en verre** : le triangle de lecture devient un objet en verre dépoli
+  à filet bleu, les deux ondes passent au bleu (plus de rouge), le mot « Hey
+  Stream » est en Plus Jakarta Sans ExtraBold ; icône et bannière Android TV
+  sur fond sombre à halo bleu, à la façon de HeyWatchlist.
+- **Fluidité sur la Mi Box (Android 11)** : mesurée, la version en verre
+  était hachée (accueil sans une suite de cinq images sans trou, grille à
+  34 images/s contre 55 en 0.10.0). Le flou n’est plus refait pendant
+  l’animation du focus, le décor fixe et le verre des tuiles sont gardés en
+  texture, le halo de focus est rendu une seule fois, le fondu de la grille
+  ne passe plus toute la grille hors écran : accueil à 59 images/s (60 en
+  0.10.0), grille à 51 (55 en 0.10.0), pour 70 Mo de mémoire de plus
+  (`docs/DESIGN.md`, « Mesures sur la Mi Box »). Sur Android 11 et 12,
+  l’élément de verre focalisé ne passe plus au premier plan : la fin de son
+  halo passe sous son voisin.
+- **Mur de l’accueil resté vide** : après une première connexion ou une mise
+  à jour, le mur n’avait pas d’affiches jusqu’au prochain lancement ; il est
+  relu dès que le catalogue est rafraîchi.
+- **Bas de la grille des Films et Séries** : les affiches s’effacent vers le
+  transparent, sans rectangle sombre, et la dernière rangée remonte au-dessus
+  du fondu.
+- **Densité** : lignes du Direct et des catégories plus basses, grille des
+  Films et Séries plus serrée (7 colonnes sur TV, 6 au téléphone, en-tête sur
+  une ligne) et fiche film à grande affiche, carte de verre à sa hauteur et
+  résumé de 6 lignes sur TV et tablette (`docs/DESIGN.md`, « Densité »).
+- **Plein écran au téléphone** : barre d’état et boutons de navigation masqués
+  dans toute l’app (un glissement depuis le bord les rappelle), pour gagner de
+  la place ; tablette et TV inchangées.
+
 ## 0.10.0 — 2026-12-01
 
 Catégorie « Récents » aux Films et aux Séries.

@@ -1,6 +1,5 @@
 package io.github.shweepsi.heystream.ui.update
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +31,8 @@ import io.github.shweepsi.heystream.data.UpdateState
 import io.github.shweepsi.heystream.data.UpdateStep
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.HsButton
+import io.github.shweepsi.heystream.ui.components.LocalHazeState
+import io.github.shweepsi.heystream.ui.components.glass
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import kotlin.math.roundToInt
@@ -65,7 +65,7 @@ fun UpdatePanel(update: AppUpdate, state: UpdateState, onInstall: () -> Unit, on
     Column(
         modifier
             .widthIn(max = if (dimens.isTv) 460.dp else 520.dp)
-            .background(Hs.colors.surface, RoundedCornerShape(dimens.radius))
+            .glass(Hs.shapes.card, LocalHazeState.current, Hs.colors)
             .padding(dimens.gapLarge),
         verticalArrangement = Arrangement.spacedBy(dimens.gap),
     ) {

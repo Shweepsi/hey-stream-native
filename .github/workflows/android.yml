@@ -46,9 +46,12 @@ jobs:
           cache-key: android-arm
           save-cache: ${{ github.ref == 'refs/heads/main' }}
       # Tests JVM (Robolectric) : logique et composition de chaque écran.
+      # Dix minutes d'ordinaire : au-delà de trente, un test ne rend pas la main (vu le 2026-12-09,
+      # trente-neuf minutes avant annulation, journal perdu) ; l'étape échoue et garde son journal.
       - name: Tests et Android Lint
+        timeout-minutes: 30
         working-directory: android
-        run: ./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug
+        run: ./gradlew --console=plain :app:testDebugUnitTest -Proborazzi.test.record=true :app:lintDebug
       - name: APK (release, clé de test)
         working-directory: android
         # Clé des rapports de plantage (vide pour une PR venue d'un fork).
@@ -81,6 +84,15 @@ jobs:
           if-no-files-found: error
           # Les APK publiés vivent dans les releases ; ceux de la CI ne servent
           # qu’à tester une PR, puis s’effacent seuls.
+          retention-days: 7
+      # Captures des tests Roborazzi (écrans en verre), à regarder depuis la PR.
+      - name: Captures d'écran (Roborazzi)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-${{ github.sha }}
+          path: android/app/build/outputs/roborazzi/
+          if-no-files-found: error
           retention-days: 7
       # En dernier, et même si une étape d'avant échoue : un avertissement
       # clippy ne masque ni les tests ni l'APK, et inversement (pas si les
@@ -124,4 +136,6 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # En cas d'échec : raison du test et fin du journal Android.
-          script: cd android && ./gradlew --console=plain -Pheystream.abis=x86_64 :app:connectedDebugAndroidTest || { grep -h -A60 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 400 | grep -E " (E|F) |AndroidRuntime|heystream"; exit 1; }
+          # Au téléphone, l'app masque les barres système : Android afficherait
+          # une fois « Affichage en plein écran » par-dessus le premier écran.
+          script: adb shell settings put secure immersive_mode_confirmations confirmed && cd android && ./gradlew --console=plain -Pheystream.abis=x86_64 :app:connectedDebugAndroidTest || { grep -h -A60 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml; adb logcat -d -t 400 | grep -E " (E|F) |AndroidRuntime|heystream"; exit 1; }
