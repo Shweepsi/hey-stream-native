@@ -179,6 +179,7 @@ passes.
 | 0.10.0, sans verre | 364 ms | 100 %, 60 images/s | 92 %, 55 images/s | 101 Mo |
 | Verre, avant optimisation (`cdf3a0b`) | 386 ms | hachée : aucune suite de cinq images sans trou | 57 %, 34 images/s | 167 Mo |
 | Verre, optimisé (`359c09a`) | 387 ms | 98 %, 59 images/s | 84 %, 51 images/s | 172 Mo |
+| Verre, fond fixe des grilles (`5f53cb0`, mesuré le 2026-12-10) | non remesuré | 99 %, 59 images/s | 94 %, 57 images/s | 157 Mo |
 
 Ce qui coûtait, trouvé avec une version d’essai à interrupteurs (un dessin
 coupé à la fois), et ce qui a été fait, avant Android 12L seulement sauf
@@ -204,10 +205,13 @@ mention :
 - **Rattrapage du flou** : trois temps (80, 200, 450 ms) au lieu d’une image à
   chaque rafraîchissement, qui faisait dessiner l’app en continu.
 
-Ce qui reste : la grille à 84 % contre 92 % (puce graphique et commandes de
-dessin plus chargées qu’en 0.10.0 ; cause non établie), 70 Mo de mémoire de
-plus qu’en 0.10.0, 20 ms de plus au démarrage. Le Direct et le lecteur n’ont
-pas été mesurés.
+- **Fond des grilles qui suivait l’affiche focalisée** : à chaque affiche, le
+  décor changeait et le flou du panneau des catégories était refait. Retiré
+  à la demande du propriétaire (voir « Fonds par écran ») : la grille passe
+  de 84 % à 94 %, au niveau de la 0.10.0.
+
+Ce qui reste : 55 Mo de mémoire de plus qu’en 0.10.0, 20 ms de plus au
+démarrage. Le Direct et le lecteur n’ont pas été mesurés.
 
 Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
 film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »

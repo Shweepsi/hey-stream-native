@@ -25,7 +25,8 @@ Direct et le lecteur n’y ont pas été ouverts.
   sur le fond à halos. Le fond ne suit plus l’affiche focalisée pendant le
   défilement (inutile, et le flou du panneau était refait à chaque
   déplacement) : l’ambiance d’une affiche n’apparaît qu’à l’ouverture de sa
-  fiche.
+  fiche. Mesuré sur la Mi Box : la grille passe de 51 à 57 images/s (55 en
+  0.10.0).
 - **Fiches** : ambiance de l’affiche en fond, résumé et boutons sur du verre ;
   le bouton « Lecture » est le bouton principal.
 - **Direct** : chaînes, catégories et aperçu sur du verre ; sur l’aperçu vidéo,
