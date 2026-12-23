@@ -4,6 +4,17 @@ Une entrée par version, la plus récente en haut. La version vient de
 `[workspace.package] version` dans `Cargo.toml` (voir `docs/DECISIONS.md`,
 « Versions »).
 
+## 0.11.1 — 2026-12-23
+
+Affiches téléchargées d’avance (branche d’essai de l’habillage verre).
+
+- **Accueil** : le mur télécharge lui-même les affiches qui lui manquent (44
+  au plus), sans avoir à ouvrir Films › Récents et Séries › Récents.
+- **Films et Séries** : à l’ouverture d’une catégorie, ses 300 premières
+  affiches au plus sont téléchargées d’avance, pour défiler sans attendre.
+- Deux affiches à la fois, vers le cache disque seulement ; arrêt en quittant
+  l’écran (jamais pendant une lecture) ou après cinq échecs de suite.
+
 ## 0.11.0 — 2026-12-07
 
 Habillage verre : l’app prend l’apparence de HeyWatchlist. **Branche d’essai** :

@@ -77,9 +77,11 @@ posé dans un autre.
 - **Halos** (`AppBackdrop`, par défaut) : deux halos de couleur sur le fond.
 - **Mur d’affiches** (`PosterWall`, accueil et connexion) : affiches en
   défilement lent, voile par-dessus (`wallVeilAlpha` : à plat et sombre sur
-  les bandes du haut et du bas, plus clair au centre). Le mur ne montre que
-  les affiches déjà dans le cache d’images : parcourir une fois Films ›
-  Récents et Séries › Récents pour le remplir. Les affiches sont lues une fois par compte ;
+  les bandes du haut et du bas, plus clair au centre). Le mur se remplit
+  seul (2026-12-23) : l’accueil télécharge ses affiches absentes du cache (44
+  au plus), deux à la fois, et les montre par lots de 11 ; en attendant, des
+  affiches dessinées. Arrêt en quittant l’accueil ou après cinq échecs de
+  suite (`prefetchPosters`). Les affiches sont lues une fois par compte ;
   si cette lecture ne trouve rien (première connexion, ou mise à jour depuis
   une version sans dates d’ajout), le mur est relu au rafraîchissement
   suivant du catalogue (`WallPosters.reloadIfEmpty`).
@@ -93,6 +95,14 @@ posé dans un autre.
   (blanche, grise, en noir et blanc) donnait un fond gris et plat : l’image
   s’efface alors en partie (jusqu’à 35 % d’opacité, `ambientOpacity`) et les
   halos gardent de la couleur à l’écran.
+
+### Affiches d’une catégorie (2026-12-23)
+
+Une seconde après l’ouverture d’une catégorie de films ou de séries, ses 300
+premières affiches au plus (`PREFETCH_POSTERS`) sont téléchargées d’avance,
+deux à la fois, vers le cache disque seulement (150 Mo, non décodées : rien en
+mémoire). Changer de catégorie, ouvrir une fiche ou lancer une lecture
+l’arrête. Au-delà de 300, les affiches se chargent en défilant, comme avant.
 
 ### Focus de la télécommande
 
