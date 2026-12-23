@@ -28,11 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.appGraph
@@ -45,6 +49,8 @@ import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.Logo
 import io.github.shweepsi.heystream.ui.components.PosterWall
 import io.github.shweepsi.heystream.ui.components.WallVeil
+import io.github.shweepsi.heystream.ui.components.prefetchPoster
+import io.github.shweepsi.heystream.ui.components.prefetchPosters
 import io.github.shweepsi.heystream.ui.components.rememberNow
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
@@ -65,6 +71,15 @@ fun HomeScreen(
     val viewModel = viewModel { HomeViewModel(graph.session, graph.wall) }
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
     val wall by viewModel.posters.collectAsStateWithLifecycle()
+    // Affiches du mur absentes du cache : téléchargées tant que l'accueil est affiché.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var arrived by remember(wall) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(wall, context, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            prefetchPosters(wall, fetch = { prefetchPoster(context, it) }, onDownloaded = { arrived = arrived + it })
+        }
+    }
     // Au retour, le focus revient sur ce qui a été ouvert.
     var opened by rememberSaveable { mutableStateOf(HomeTarget.Live) }
     HomeContent(
@@ -76,6 +91,7 @@ fun HomeScreen(
         onOpenSettings = { opened = HomeTarget.Settings; onOpenSettings() },
         focusOn = opened,
         wall = wall,
+        wallArrived = arrived,
     )
 }
 
@@ -89,6 +105,7 @@ fun HomeContent(
     onOpenSettings: () -> Unit,
     focusOn: HomeTarget = HomeTarget.Live,
     wall: List<String> = emptyList(),
+    wallArrived: Set<String> = emptySet(),
 ) {
     val dimens = Hs.dimens
     val focus = remember { HomeTarget.entries.associateWith { FocusRequester() } }
@@ -97,7 +114,7 @@ fun HomeContent(
     AppBackdrop(
         decor = {
             AuroraBackground(Modifier.matchParentSize())
-            PosterWall(wall, Modifier.matchParentSize())
+            PosterWall(wall, Modifier.matchParentSize(), wallArrived)
             WallVeil(Modifier.matchParentSize())
         },
     ) {

@@ -36,6 +36,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * Affiches téléchargées d'avance à l'ouverture d'une catégorie, au plus : une
+ * catégorie peut compter des milliers de titres, le cache disque a 150 Mo.
+ */
+internal const val PREFETCH_POSTERS = 300
+
 /** Résultat d'une lecture du cœur. */
 private sealed interface VodLoad {
     data class Loaded(val data: VodData) : VodLoad
@@ -114,6 +120,13 @@ class VodViewModel(private val session: CoreSession, val section: Section) : Vie
             .cachedIn(scope)
         paged = key to flow
         return flow
+    }
+
+    /** Adresses des [PREFETCH_POSTERS] premières affiches de [key], à télécharger d'avance ; vide si la lecture échoue. */
+    suspend fun firstPosters(key: CategoryKey): List<String> {
+        val params = PagingSource.LoadParams.Refresh<Int>(key = null, loadSize = PREFETCH_POSTERS, placeholdersEnabled = false)
+        val page = pagingSource(key).load(params) as? PagingSource.LoadResult.Page ?: return emptyList()
+        return page.data.mapNotNull { item -> item.image?.takeIf { it.isNotBlank() } }
     }
 
     /** OK sur une catégorie : l'ouvre, ou demande le code PIN si elle est verrouillée. */
