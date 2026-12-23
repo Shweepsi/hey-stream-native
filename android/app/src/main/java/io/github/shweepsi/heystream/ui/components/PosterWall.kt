@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,13 +60,14 @@ internal fun wallDrift(loop: Float, animations: Boolean): Float = if (animations
  * Décor de l'accueil : un mur d'affiches incliné, qui déborde de l'écran et
  * défile lentement (une colonne sur deux monte, l'autre descend). Chaque case
  * est une affiche dessinée, recouverte de l'image de [posters] si elle est déjà
- * dans le cache ; une liste plus courte que le mur se répète. La dérive n'est
+ * dans le cache, ou dès qu'elle y arrive ([arrived], affiches téléchargées depuis
+ * l'ouverture) ; une liste plus courte que le mur se répète. La dérive n'est
  * lue qu'à la mise en place des couches : rien ne se recompose. Fixe avant
  * Android 12L ([decorMoves]), où chaque image chargée redessine la source du
  * flou ([LocalBackdropRedraw]). Décoratif : rien pour le lecteur d'écran.
  */
 @Composable
-fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
+fun PosterWall(posters: List<String>, modifier: Modifier = Modifier, arrived: Set<String> = emptySet()) {
     // Fixe sans animations, et avant Android 12L (voir [decorMoves]).
     val moves = decorMoves(Build.VERSION.SDK_INT, rememberAnimationsEnabled())
     val loop: State<Float>? = if (moves) {
@@ -112,9 +114,11 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
                 ) {
                     repeat(repeats * ROWS) { row ->
                         val cell = column * ROWS + row % ROWS
+                        val index = if (requests.isEmpty()) null else cell % requests.size
                         WallCell(
                             fill = Fills[(column * 3 + row % ROWS) % Fills.size],
-                            request = if (requests.isEmpty()) null else requests[cell % requests.size],
+                            request = index?.let(requests::get),
+                            arrived = index != null && posters[index] in arrived,
                             onLoaded = redraw,
                             modifier = Modifier.size(tileWidth, tileHeight),
                         )
@@ -125,22 +129,24 @@ fun PosterWall(posters: List<String>, modifier: Modifier = Modifier) {
     }
 }
 
-/** Une case : l'affiche dessinée, et par-dessus l'image si le cache l'a. */
+/** Une case : l'affiche dessinée, et par-dessus l'image si le cache l'a ; relue quand elle vient d'y arriver ([arrived]). */
 @Composable
-private fun WallCell(fill: Brush, request: ImageRequest?, onLoaded: () -> Unit, modifier: Modifier) {
+private fun WallCell(fill: Brush, request: ImageRequest?, arrived: Boolean, onLoaded: () -> Unit, modifier: Modifier) {
     Box(
         modifier
             .clip(PosterShape)
             .background(fill),
     ) {
         if (request != null) {
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                onSuccess = { onLoaded() },
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
+            key(arrived) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    onSuccess = { onLoaded() },
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
     }
 }

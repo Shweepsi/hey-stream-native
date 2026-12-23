@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +69,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -90,6 +94,8 @@ import io.github.shweepsi.heystream.ui.components.PosterCard
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_GAP
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_LINES
 import io.github.shweepsi.heystream.ui.components.posterTitleStyle
+import io.github.shweepsi.heystream.ui.components.prefetchPoster
+import io.github.shweepsi.heystream.ui.components.prefetchPosters
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
 import io.github.shweepsi.heystream.ui.theme.Lucide
@@ -97,6 +103,7 @@ import io.github.shweepsi.heystream.ui.toUiText
 import java.text.NumberFormat
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /** Films ou séries : catégories à gauche, grille d'affiches à droite. */
@@ -110,6 +117,17 @@ fun VodScreen(section: Section, onOpenItem: (Long) -> Unit, onBack: () -> Unit) 
     val pagingKey = state.selected?.takeIf { it != CategoryKey.Continue }
     val pagedFlow = remember(pagingKey) { pagingKey?.let(viewModel::pagedItems) }
     val pagedItems = pagedFlow?.collectAsLazyPagingItems()
+    // Premières affiches de la catégorie ouverte, téléchargées d'avance tant que l'écran est
+    // affiché (jamais pendant une lecture) ; celles à l'écran passent d'abord.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(pagingKey, context, lifecycle) {
+        if (pagingKey == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(PREFETCH_DELAY_MILLIS)
+            prefetchPosters(viewModel.firstPosters(pagingKey), fetch = { prefetchPoster(context, it) })
+        }
+    }
     // Affiche ouverte en dernier : le focus y revient au retour de la fiche.
     var lastOpened by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler(onBack = onBack)
@@ -134,6 +152,9 @@ fun VodScreen(section: Section, onOpenItem: (Long) -> Unit, onBack: () -> Unit) 
         )
     }
 }
+
+/** Attente avant de télécharger d'avance : les affiches visibles d'abord, rien si on ne fait que passer. */
+private const val PREFETCH_DELAY_MILLIS = 1_000L
 
 /** Images laissées à un élément pour être composé avant de lui donner le focus (1 s environ). */
 private const val FOCUS_FRAMES = 60
