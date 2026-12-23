@@ -5,12 +5,12 @@ https://claude.ai/artifact/HA1iuddTLtgRvpm6cakDqY (privées).
 Ne pas s'en écarter sans nouvelle décision. En cas de désaccord, `SPEC_V1.md`
 décide du contenu des écrans, ce document de leur apparence.
 
-## Habillage verre (branche d’essai)
+## Habillage verre (depuis la 0.11.2)
 
-Spec : `docs/superpowers/specs/2026-12-07-habillage-verre-design.md`. Sur la
-branche `feat/habillage-verre`, cette section remplace « Couleurs », « Formes et
-icônes » et « Focus et sélection » ci-dessous. Hors de cette branche, rien ne
-change. Les règles de performance de `docs/MATERIEL.md` y sont levées.
+Spec : `docs/superpowers/specs/2026-12-07-habillage-verre-design.md`. Cette
+section remplace « Couleurs », « Formes et icônes », « Focus et sélection » et
+« Logo » ci-dessous, gardées pour l’historique, et l’interdiction du flou de
+« Principes » et de `docs/MATERIEL.md`.
 
 ### Jetons (`ui/theme/Colors.kt`)
 
@@ -101,7 +101,7 @@ posé dans un autre.
 Une seconde après l’ouverture d’une catégorie de films ou de séries, ses 300
 premières affiches au plus (`PREFETCH_POSTERS`) sont téléchargées d’avance,
 deux à la fois, vers le cache disque seulement (150 Mo, non décodées : rien en
-mémoire). Changer de catégorie, ouvrir une fiche ou lancer une lecture
+mémoire), 40 Mo au plus, et pas en données mobiles. Changer de catégorie, ouvrir une fiche ou lancer une lecture
 l’arrête. Au-delà de 300, les affiches se chargent en défilant, comme avant.
 
 ### Focus de la télécommande
@@ -158,7 +158,7 @@ Mêmes écrans, organisés de la même façon, mais resserrés (`ui/theme/Dimens
 ### Logo en verre (2026-12-09)
 
 Choix du propriétaire sur maquettes : un vrai logo à la façon de HeyWatchlist.
-La section « Logo » plus bas décrit `main` (triangle blanc, ondes bleue et
+La section « Logo » plus bas décrit l’ancien logo (triangle blanc, ondes bleue et
 rouge, Inter Bold).
 
 - **Symbole** : le triangle de lecture du logo devient un objet en verre
@@ -223,17 +223,16 @@ mention :
 Ce qui reste : 55 Mo de mémoire de plus qu’en 0.10.0, 20 ms de plus au
 démarrage. Le Direct et le lecteur n’ont pas été mesurés.
 
-Sur cette branche, la grille compte donc 7 colonnes sur TV et le résumé d’un
+La grille compte donc 7 colonnes sur TV et le résumé d’un
 film 6 lignes au plus, et non « 6 colonnes sur TV » et « 4 lignes au plus »
-comme dans les sections plus bas, qui décrivent `main`.
+comme dans les sections plus bas, d’avant l’habillage.
 
 ### Écarts connus
 
 - Le bas de la grille s’efface vers le transparent (masque d’opacité), sans
   flou.
 - Sur TV, l’aperçu du Direct est collé en haut de son panneau.
-- Rien n’a été vu sur un appareil : seulement les captures de la CI, qui
-  rendent bien le flou sur l’accueil mais ne remplacent pas un appareil.
+- Le Direct et le lecteur n’ont pas été mesurés sur la Mi Box.
 
 ## Principes
 

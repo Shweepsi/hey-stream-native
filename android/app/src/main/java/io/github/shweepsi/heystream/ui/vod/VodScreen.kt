@@ -93,6 +93,7 @@ import io.github.shweepsi.heystream.ui.components.PinPurpose
 import io.github.shweepsi.heystream.ui.components.PosterCard
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_GAP
 import io.github.shweepsi.heystream.ui.components.POSTER_TITLE_LINES
+import io.github.shweepsi.heystream.ui.components.isMeteredNetwork
 import io.github.shweepsi.heystream.ui.components.posterTitleStyle
 import io.github.shweepsi.heystream.ui.components.prefetchPoster
 import io.github.shweepsi.heystream.ui.components.prefetchPosters
@@ -118,13 +119,14 @@ fun VodScreen(section: Section, onOpenItem: (Long) -> Unit, onBack: () -> Unit) 
     val pagedFlow = remember(pagingKey) { pagingKey?.let(viewModel::pagedItems) }
     val pagedItems = pagedFlow?.collectAsLazyPagingItems()
     // Premières affiches de la catégorie ouverte, téléchargées d'avance tant que l'écran est
-    // affiché (jamais pendant une lecture) ; celles à l'écran passent d'abord.
+    // affiché (jamais pendant une lecture ni en données mobiles) ; celles à l'écran passent d'abord.
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(pagingKey, context, lifecycle) {
         if (pagingKey == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             delay(PREFETCH_DELAY_MILLIS)
+            if (isMeteredNetwork(context)) return@repeatOnLifecycle
             prefetchPosters(viewModel.firstPosters(pagingKey), fetch = { prefetchPoster(context, it) })
         }
     }
