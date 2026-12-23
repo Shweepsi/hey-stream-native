@@ -35,13 +35,13 @@ class PosterPrefetchTest {
             peak = maxOf(peak, running)
             delay(10)
             running--
-            Prefetched.Downloaded
+            Prefetched.Downloaded(1)
         })
         assertEquals(PREFETCH_PARALLEL, peak)
     }
 
     @Test fun announcesDownloadsInBatchesThenTheRest() = runTest {
-        prefetchPosters(urls(PREFETCH_BATCH + 3), fetch = { Prefetched.Downloaded }, onDownloaded = { batches += it })
+        prefetchPosters(urls(PREFETCH_BATCH + 3), fetch = { Prefetched.Downloaded(1) }, onDownloaded = { batches += it })
         assertEquals(listOf(PREFETCH_BATCH, 3), batches.map { it.size })
         assertEquals(urls(PREFETCH_BATCH + 3), batches.flatten())
     }
@@ -52,12 +52,17 @@ class PosterPrefetchTest {
     }
 
     @Test fun aFewMissingPostersDoNotStopTheRest() = runTest {
-        prefetchPosters(urls(50), fetch = { asked += it; if (asked.size % 2 == 0) Prefetched.Failed else Prefetched.Downloaded })
+        prefetchPosters(urls(50), fetch = { asked += it; if (asked.size % 2 == 0) Prefetched.Failed else Prefetched.Downloaded(1) })
         assertEquals(50, asked.size)
     }
 
+    @Test fun hugePostersStopAtTheByteBudget() = runTest {
+        prefetchPosters(urls(50), fetch = { asked += it; Prefetched.Downloaded(PREFETCH_MAX_BYTES / 4) })
+        assertEquals(4, asked.size)
+    }
+
     @Test fun leavingTheScreenStopsTheDownloads() = runTest {
-        val job = launch { prefetchPosters(urls(50), fetch = { asked += it; delay(1_000); Prefetched.Downloaded }) }
+        val job = launch { prefetchPosters(urls(50), fetch = { asked += it; delay(1_000); Prefetched.Downloaded(1) }) }
         runCurrent()
         job.cancelAndJoin()
         assertEquals(PREFETCH_PARALLEL, asked.size)
