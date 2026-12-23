@@ -1,8 +1,6 @@
 package io.github.shweepsi.heystream.ui.login
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,12 +43,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.appGraph
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
+import io.github.shweepsi.heystream.ui.components.AuroraBackground
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsIconButton
 import io.github.shweepsi.heystream.ui.components.Logo
+import io.github.shweepsi.heystream.ui.components.PosterWall
+import io.github.shweepsi.heystream.ui.components.WallVeil
+import io.github.shweepsi.heystream.ui.components.field
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 
 /**
@@ -100,85 +102,100 @@ fun LoginContent(
     val focus = LocalFocusManager.current
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background)
-            .imePadding(),
+    // Fond : halos et mur d'affiches vide (sans catalogue), floutés sous le verre.
+    AppBackdrop(
+        decor = {
+            AuroraBackground(Modifier.matchParentSize())
+            PosterWall(emptyList(), Modifier.matchParentSize())
+            WallVeil(Modifier.matchParentSize())
+        },
     ) {
-        // Téléphone en paysage : formulaire resserré, pour que le bouton tienne
-        // à l'écran sans défiler.
-        val low = !dimens.isTv && maxHeight < 420.dp
-        val gap = if (low) 10.dp else dimens.gap
-        Row(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = dimens.screenHorizontal * 2, vertical = if (low) 8.dp else dimens.screenVertical),
-            horizontalArrangement = Arrangement.spacedBy(dimens.gapLarge * 2),
-            verticalAlignment = Alignment.CenterVertically,
+                .imePadding(),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.gap)) {
-                Logo(size = if (dimens.isTv) 40.dp else 44.dp)
-                Text(stringResource(if (state.editing) R.string.login_edit_title else R.string.login_title), style = Hs.type.title)
-                Text(
-                    stringResource(if (state.editing) R.string.login_edit_intro else R.string.login_intro),
-                    style = Hs.type.body,
-                    color = Hs.colors.textSecondary,
-                )
-                Text(stringResource(R.string.login_privacy), style = Hs.type.small, color = Hs.colors.textSecondary)
-            }
-            Column(
+            // Téléphone en paysage : formulaire resserré, pour que le bouton tienne
+            // à l'écran sans défiler.
+            val low = !dimens.isTv && maxHeight < 420.dp
+            val gap = if (low) 10.dp else dimens.gap
+            Row(
                 Modifier
-                    .weight(1f)
-                    .widthIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(gap),
+                    .fillMaxSize()
+                    .padding(horizontal = dimens.screenHorizontal * 2, vertical = if (low) 8.dp else dimens.screenVertical),
+                horizontalArrangement = Arrangement.spacedBy(dimens.gapLarge * 2),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                LoginField(
-                    label = stringResource(R.string.login_server),
-                    value = state.server,
-                    onValueChange = onServerChange,
-                    placeholder = stringResource(R.string.login_server_hint),
-                    keyboardType = KeyboardType.Uri,
-                    modifier = Modifier.focusRequester(first).testTag(LoginTags.SERVER),
-                    onNext = { focus.moveFocus(FocusDirection.Down) },
-                )
-                LoginField(
-                    label = stringResource(R.string.login_username),
-                    value = state.username,
-                    onValueChange = onUsernameChange,
-                    keyboardType = KeyboardType.Text,
-                    modifier = Modifier.testTag(LoginTags.USERNAME),
-                    onNext = { focus.moveFocus(FocusDirection.Down) },
-                )
-                LoginField(
-                    label = stringResource(R.string.login_password),
-                    value = state.password,
-                    onValueChange = onPasswordChange,
-                    keyboardType = KeyboardType.Password,
-                    password = true,
-                    imeAction = ImeAction.Done,
-                    modifier = Modifier.testTag(LoginTags.PASSWORD),
-                    onNext = onSubmit,
-                )
-                // Place réservée au message (rien ne bouge quand il apparaît),
-                // sauf sur un écran bas.
-                val error = state.error?.resolve()
-                if (error != null || !low) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.gap)) {
+                    Logo(size = if (dimens.isTv) 40.dp else 44.dp)
+                    Text(stringResource(if (state.editing) R.string.login_edit_title else R.string.login_title), style = Hs.type.title)
                     Text(
-                        text = error ?: " ",
+                        stringResource(if (state.editing) R.string.login_edit_intro else R.string.login_intro),
                         style = Hs.type.body,
-                        color = Hs.colors.text,
+                        color = Hs.colors.textSecondary,
                     )
+                    Text(stringResource(R.string.login_privacy), style = Hs.type.small, color = Hs.colors.textSecondary)
                 }
-                HsButton(
-                    text = stringResource(if (state.busy) R.string.login_checking else R.string.login_submit),
-                    onClick = onSubmit,
-                    // Toujours activable (un second appui est ignoré pendant la
-                    // vérification) : le focus reste sur le bouton.
-                    style = ButtonStyle.Primary,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // Verre sombre (chromeFill) : le texte reste lisible sur le mur d'affiches.
+                GlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .widthIn(max = 460.dp),
+                    tint = Hs.colors.chromeFill,
+                ) {
+                    Column(
+                        Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(dimens.gapLarge),
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        LoginField(
+                            label = stringResource(R.string.login_server),
+                            value = state.server,
+                            onValueChange = onServerChange,
+                            placeholder = stringResource(R.string.login_server_hint),
+                            keyboardType = KeyboardType.Uri,
+                            modifier = Modifier.focusRequester(first).testTag(LoginTags.SERVER),
+                            onNext = { focus.moveFocus(FocusDirection.Down) },
+                        )
+                        LoginField(
+                            label = stringResource(R.string.login_username),
+                            value = state.username,
+                            onValueChange = onUsernameChange,
+                            keyboardType = KeyboardType.Text,
+                            modifier = Modifier.testTag(LoginTags.USERNAME),
+                            onNext = { focus.moveFocus(FocusDirection.Down) },
+                        )
+                        LoginField(
+                            label = stringResource(R.string.login_password),
+                            value = state.password,
+                            onValueChange = onPasswordChange,
+                            keyboardType = KeyboardType.Password,
+                            password = true,
+                            imeAction = ImeAction.Done,
+                            modifier = Modifier.testTag(LoginTags.PASSWORD),
+                            onNext = onSubmit,
+                        )
+                        // Place réservée au message (rien ne bouge quand il apparaît),
+                        // sauf sur un écran bas.
+                        val error = state.error?.resolve()
+                        if (error != null || !low) {
+                            Text(
+                                text = error ?: " ",
+                                style = Hs.type.body,
+                                color = Hs.colors.text,
+                            )
+                        }
+                        HsButton(
+                            text = stringResource(if (state.busy) R.string.login_checking else R.string.login_submit),
+                            onClick = onSubmit,
+                            // Toujours activable (un second appui est ignoré pendant la
+                            // vérification) : le focus reste sur le bouton.
+                            style = ButtonStyle.Primary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -198,7 +215,7 @@ private fun LoginField(
 ) {
     val dimens = Hs.dimens
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(dimens.radius)
+    val shape = Hs.shapes.pill
     // Mot de passe : masqué par défaut, l'œil à droite l'affiche le temps de
     // vérifier la saisie (bouton à part, atteignable à la télécommande).
     var revealed by remember { mutableStateOf(false) }
@@ -222,8 +239,7 @@ private fun LoginField(
                     .weight(1f)
                     .onFocusChanged { focused = it.isFocused }
                     .heightIn(min = dimens.minTouch + 4.dp)
-                    .border(dimens.focusBorder, if (focused) HsColors.Focus else Hs.colors.surface2, shape)
-                    .background(Hs.colors.surface2, shape),
+                    .field(focused, shape, Hs.colors),
                 decorationBox = { field ->
                     Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) {

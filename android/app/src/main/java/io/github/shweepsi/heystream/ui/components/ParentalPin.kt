@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -198,7 +197,7 @@ fun PinPad(
     Column(
         modifier
             .width(if (dimens.isTv) 300.dp else 340.dp)
-            .background(Hs.colors.surface, RoundedCornerShape(dimens.radius))
+            .glass(Hs.shapes.card, LocalHazeState.current, Hs.colors)
             .padding(dimens.gapLarge)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || !enabled) return@onPreviewKeyEvent false
@@ -232,7 +231,7 @@ fun PinPad(
                     Modifier
                         .size(14.dp)
                         .clip(CircleShape)
-                        .background(if (index < entered) Hs.colors.text else Hs.colors.background)
+                        .then(if (index < entered) Modifier.background(Hs.colors.text) else Modifier)
                         .border(1.5.dp, Hs.colors.textSecondary, CircleShape),
                 )
             }
@@ -277,7 +276,8 @@ private fun PinKey(
 ) {
     HsSurface(
         onClick = onClick,
-        color = Hs.colors.surface2,
+        shape = CircleShape,
+        glass = Hs.colors.glassFill,
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
@@ -294,7 +294,8 @@ private fun PinIconKey(
 ) {
     HsSurface(
         onClick = onClick,
-        color = Hs.colors.surface,
+        shape = CircleShape,
+        glass = Hs.colors.glassFill,
         modifier = Modifier
             .size(size)
             .semantics { contentDescription = label },

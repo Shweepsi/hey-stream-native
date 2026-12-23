@@ -80,6 +80,7 @@
     <string name="settings_about_show_license">View the license</string>
     <string name="settings_credit_inter">Inter (typeface)</string>
     <string name="settings_credit_inter_license" translatable="false">SIL Open Font License 1.1</string>
+    <string name="settings_credit_jakarta">Plus Jakarta Sans (logo typeface)</string>
     <string name="settings_credit_lucide">Lucide (icons)</string>
     <string name="settings_credit_lucide_license">ISC License</string>
     <string name="settings_credit_ffmpeg">FFmpeg decoder (Jellyfin)</string>

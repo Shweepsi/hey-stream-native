@@ -1,8 +1,6 @@
 package io.github.shweepsi.heystream.ui.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.core.Section
 import io.github.shweepsi.heystream.ui.appGraph
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.BelowTopBar
 import io.github.shweepsi.heystream.ui.components.ChannelLogo
 import io.github.shweepsi.heystream.ui.components.HsSurface
@@ -75,8 +73,8 @@ import io.github.shweepsi.heystream.ui.components.LoadingState
 import io.github.shweepsi.heystream.ui.components.MessageState
 import io.github.shweepsi.heystream.ui.components.PosterCard
 import io.github.shweepsi.heystream.ui.components.SafeSides
+import io.github.shweepsi.heystream.ui.components.field
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
 
@@ -138,48 +136,46 @@ fun SearchContent(
             fieldFocus.requestFocusWhenReady()
         }
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background),
-    ) {
-        if (!isTv) HsTopBar(stringResource(R.string.search_title), onBack)
-        SearchField(
-            value = query,
-            onValueChange = onQueryChange,
-            onSubmit = { keyboard?.hide() },
-            results = firstFocus,
-            modifier = Modifier
-                .windowInsetsPadding(SafeSides)
-                .padding(
-                    start = dimens.screenHorizontal,
-                    end = dimens.screenHorizontal,
-                    top = if (isTv) dimens.screenVertical else dimens.gap,
-                )
-                .focusRequester(fieldFocus),
-        )
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .windowInsetsPadding(BelowTopBar),
-        ) {
-            when (results) {
-                SearchResults.Idle -> MessageState(
-                    title = stringResource(R.string.search_idle_title),
-                    message = stringResource(R.string.search_idle_message),
-                    icon = Lucide.Search,
-                )
-                SearchResults.Downloading -> LoadingState(text = stringResource(R.string.catalog_downloading))
-                is SearchResults.Failed -> MessageState(title = results.error.resolve(), icon = Lucide.CircleAlert, alert = true)
-                is SearchResults.Found -> if (results.isEmpty) {
-                    MessageState(
-                        title = stringResource(R.string.search_no_results),
-                        message = stringResource(R.string.search_no_results_message, results.term),
+    AppBackdrop {
+        Column(Modifier.fillMaxSize()) {
+            if (!isTv) HsTopBar(stringResource(R.string.search_title), onBack)
+            SearchField(
+                value = query,
+                onValueChange = onQueryChange,
+                onSubmit = { keyboard?.hide() },
+                results = firstFocus,
+                modifier = Modifier
+                    .windowInsetsPadding(SafeSides)
+                    .padding(
+                        start = dimens.screenHorizontal,
+                        end = dimens.screenHorizontal,
+                        top = if (isTv) dimens.screenVertical else dimens.gap,
+                    )
+                    .focusRequester(fieldFocus),
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(BelowTopBar),
+            ) {
+                when (results) {
+                    SearchResults.Idle -> MessageState(
+                        title = stringResource(R.string.search_idle_title),
+                        message = stringResource(R.string.search_idle_message),
                         icon = Lucide.Search,
                     )
-                } else {
-                    ResultList(results, onOpen, focusKey, restoreFocus, firstFocus)
+                    SearchResults.Downloading -> LoadingState(text = stringResource(R.string.catalog_downloading))
+                    is SearchResults.Failed -> MessageState(title = results.error.resolve(), icon = Lucide.CircleAlert, alert = true)
+                    is SearchResults.Found -> if (results.isEmpty) {
+                        MessageState(
+                            title = stringResource(R.string.search_no_results),
+                            message = stringResource(R.string.search_no_results_message, results.term),
+                            icon = Lucide.Search,
+                        )
+                    } else {
+                        ResultList(results, onOpen, focusKey, restoreFocus, firstFocus)
+                    }
                 }
             }
         }
@@ -197,7 +193,7 @@ private fun SearchField(
     val dimens = Hs.dimens
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(dimens.radius)
+    val shape = Hs.shapes.pill
     val label = stringResource(R.string.search_field_label)
     BasicTextField(
         value = value,
@@ -228,8 +224,7 @@ private fun SearchField(
             .widthIn(max = 720.dp)
             .fillMaxWidth()
             .heightIn(min = dimens.minTouch + 4.dp)
-            .border(dimens.focusBorder, if (focused) HsColors.Focus else Hs.colors.surface2, shape)
-            .background(Hs.colors.surface2, shape)
+            .field(focused, shape, Hs.colors)
             .semantics { contentDescription = label },
         decorationBox = { field ->
             Row(
@@ -350,7 +345,7 @@ private fun ChannelResult(hit: SearchHit, onClick: () -> Unit, modifier: Modifie
     val dimens = Hs.dimens
     HsSurface(
         onClick = onClick,
-        color = Hs.colors.surface,
+        glass = Hs.colors.glassFill,
         onClickLabel = hit.name,
         modifier = modifier
             .width(if (dimens.isTv) 220.dp else 260.dp)

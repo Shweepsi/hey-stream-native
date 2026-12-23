@@ -48,8 +48,9 @@ elle l'est partout.** Toute fonctionnalité doit y être testée avant publicati
 - APK cible : **< 25 Mo** par architecture (bundle AAB).
 
 ### GPU (Mali-G31 MP2)
-- Pas de flou, d'ombres lourdes ni de transparences empilées ; animations de
-  focus simples (échelle + bordure).
+- Flou réservé à l'habillage verre, dans les limites mesurées de `DESIGN.md`
+  (« Mesures sur la Mi Box ») : jamais sur la vidéo ni refait pendant une
+  animation.
 - Cible : **60 i/s** lors des déplacements de focus dans une grille d'affiches.
   Mesuré sur la Mi Box (novembre 2026) : tenu à vitesse normale (1 à 5 % des
   images en retard après le premier passage, 11 à 24 % lors du premier

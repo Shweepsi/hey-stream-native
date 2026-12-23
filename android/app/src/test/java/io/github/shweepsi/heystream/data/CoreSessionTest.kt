@@ -108,6 +108,19 @@ class CoreSessionTest {
     }
 
     @Test
+    fun onlyASuccessfulSignInCountsAsANewSignIn() = runBlocking {
+        // Un seul cœur : la deuxième connexion échoue à l'ouverture.
+        val session = session(FakeCore())
+        session.signIn("http://panel.invalid", "a", "p")
+        assertEquals(1L, session.signIns.value)
+
+        val refused = runCatching { session.signIn("http://autre.invalid", "b", "p") }
+        assertTrue(refused.isFailure)
+        assertEquals(1L, session.signIns.value)
+        awaitBackground()
+    }
+
+    @Test
     fun automaticRefreshWaitsForThePlaybackButTheButtonDoesNot() = runBlocking {
         val core = FakeCore()
         val session = CoreSession(context, CredentialStore(context), appScope, playbackActive = { true }, open = { core })

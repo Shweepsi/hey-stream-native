@@ -80,6 +80,7 @@
     <string name="settings_about_credits">Crédits</string>
     <string name="settings_about_show_license">Voir la licence</string>
     <string name="settings_credit_inter">Inter (police de caractères)</string>
+    <string name="settings_credit_jakarta">Plus Jakarta Sans (police du logo)</string>
     <string name="settings_credit_lucide">Lucide (icônes)</string>
     <string name="settings_credit_lucide_license">Licence ISC</string>
     <string name="settings_credit_ffmpeg">Décodeur FFmpeg (Jellyfin)</string>

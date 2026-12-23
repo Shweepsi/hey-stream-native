@@ -57,7 +57,7 @@ app/src/main/java/io/github/shweepsi/heystream/
 - Le design suit `docs/DESIGN.md` : à lire avant de toucher à l'interface.
 - Textes : `res/values/` (anglais, langue par défaut) et `res/values-fr/`.
 - Les icônes et le logo sont générés par `tools/lucide_icons.py` et
-  `tools/brand_assets.py`.
+  `scripts/brand_assets.py`.
 
 ## Tests
 
@@ -75,6 +75,7 @@ app/src/main/java/io/github/shweepsi/heystream/
 
 ## Licences tierces
 
-Inter (SIL OFL 1.1) et Lucide (ISC) : textes dans `app/src/main/assets/licenses/`.
+Inter et Plus Jakarta Sans (SIL OFL 1.1), Lucide (ISC) : textes dans
+`app/src/main/assets/licenses/`.
 AndroidX, Media3, Coil, OkHttp, JNA : Apache 2.0. Décodeur audio FFmpeg de
 Jellyfin : GPL.

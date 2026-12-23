@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône d'app, logo C. Généré par scripts/brand_assets.py. -->
+<!-- Icône d'app, logo en verre. Généré par scripts/brand_assets.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.8118" android:scaleY="0.8118"
-        android:translateX="-5.059" android:translateY="5.291">
-        <path android:pathData="M40,38 L72,60 L40,82 Z" android:fillColor="#FFF4F4F5"
-            android:strokeColor="#FFF4F4F5" android:strokeWidth="8" android:strokeLineJoin="round" />
-        <path android:pathData="M84,43 A24,24 0 0 1 84,77" android:strokeColor="#FF1F6BFF"
-            android:strokeWidth="9" android:strokeLineCap="round" />
-        <path android:pathData="M94,33 A38,38 0 0 1 94,87" android:strokeColor="#FFFF2E3B"
-            android:strokeWidth="9" android:strokeLineCap="round" />
+    <group android:scaleX="0.7816" android:scaleY="0.7816"
+        android:translateX="-2.274" android:translateY="7.105">
+        <path android:pathData="M42.266,34.704 L74.266,56.704 A4,4 0 0 1 74.266,63.296 L42.266,85.296 A4,4 0 0 1 36,82 L36,38 A4,4 0 0 1 42.266,34.704 Z" android:fillColor="#38FFFFFF"
+            android:strokeColor="#FF4F9CF7" android:strokeWidth="3.3" android:strokeLineJoin="round" />
+        <path android:pathData="M84,43 A24,24 0 0 1 84,77" android:strokeColor="#FF4F9CF7"
+            android:strokeWidth="7.5" android:strokeLineCap="round" />
+        <path android:pathData="M94,33 A38,38 0 0 1 94,87" android:strokeColor="#994F9CF7"
+            android:strokeWidth="7.5" android:strokeLineCap="round" />
     </group>
 </vector>

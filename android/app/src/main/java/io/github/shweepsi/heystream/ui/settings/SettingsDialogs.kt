@@ -1,7 +1,5 @@
 package io.github.shweepsi.heystream.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +39,10 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.HsButton
+import io.github.shweepsi.heystream.ui.components.field
+import io.github.shweepsi.heystream.ui.components.LocalHazeState
+import io.github.shweepsi.heystream.ui.components.glass
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -66,7 +65,7 @@ fun SignOutPanel(busy: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit, mo
     Column(
         modifier
             .widthIn(max = if (dimens.isTv) 420.dp else 460.dp)
-            .background(Hs.colors.surface, RoundedCornerShape(dimens.radius))
+            .glass(Hs.shapes.card, LocalHazeState.current, Hs.colors)
             .padding(dimens.gapLarge),
         verticalArrangement = Arrangement.spacedBy(dimens.gap),
     ) {
@@ -125,16 +124,16 @@ fun LicensePanel(title: String, subtitle: String, text: String?, onDismiss: () -
     val dimens = Hs.dimens
     val scroll = rememberScrollState()
     val textFocus = remember { FocusRequester() }
+    val shape = Hs.shapes.row
     var focused by remember { mutableStateOf(false) }
     val step = with(LocalDensity.current) { (if (dimens.isTv) 120.dp else 160.dp).toPx() }
     // Télécommande seulement : au doigt, le texte défile sans focus ni contour.
     LaunchedEffect(text != null) { if (text != null && dimens.isTv) runCatching { textFocus.requestFocus() } }
-    val shape = RoundedCornerShape(dimens.radius)
     Column(
         modifier
             .fillMaxWidth(if (dimens.isTv) 0.7f else 0.8f)
             .fillMaxHeight(0.86f)
-            .background(Hs.colors.surface, shape)
+            .glass(Hs.shapes.card, LocalHazeState.current, Hs.colors)
             .padding(dimens.gapLarge),
         verticalArrangement = Arrangement.spacedBy(dimens.gap),
     ) {
@@ -146,7 +145,7 @@ fun LicensePanel(title: String, subtitle: String, text: String?, onDismiss: () -
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .border(dimens.focusBorder, if (focused) HsColors.Focus else Hs.colors.separator, shape)
+                .field(focused, shape, Hs.colors)
                 .onFocusChanged { focused = it.isFocused }
                 .focusRequester(textFocus)
                 .onKeyEvent { event ->

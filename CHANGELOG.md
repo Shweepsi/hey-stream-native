@@ -4,6 +4,28 @@ Une entrée par version, la plus récente en haut. La version vient de
 `[workspace.package] version` dans `Cargo.toml` (voir `docs/DECISIONS.md`,
 « Versions »).
 
+## 0.11.2 — 2026-12-23
+
+Nouvelle apparence : du verre dépoli, comme HeyWatchlist.
+
+- **Tous les écrans** : panneaux de verre, grands arrondis, fond sombre à
+  halos bleus, focus de la télécommande plus lumineux.
+- **Accueil** : un mur d'affiches des derniers films et séries ajoutés, qui
+  se remplit tout seul.
+- **Films et Séries** : plus d'affiches à l'écran, noms de catégories moins
+  souvent coupés, premières affiches d'une catégorie téléchargées d'avance
+  (sauf en données mobiles) pour défiler sans attendre.
+- **Fiches** : l'affiche floutée en fond, le résumé et les boutons sur une
+  carte de verre.
+- **Direct et lecteur** : panneaux et commandes assortis, jamais de flou sur
+  la vidéo.
+- **Téléphone** : l'app occupe tout l'écran ; un glissement depuis le bord
+  rappelle les barres du système.
+- **Nouveau logo** en verre bleu.
+
+Détails et mesures : `docs/DESIGN.md`, « Habillage verre » (les versions
+0.11.0 et 0.11.1 n'ont pas été publiées).
+
 ## 0.10.0 — 2026-12-01
 
 Catégorie « Récents » aux Films et aux Séries.

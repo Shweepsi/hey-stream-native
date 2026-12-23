@@ -57,6 +57,7 @@ fun CategoryRow(
     HsSurface(
         onClick = onClick,
         selected = selected,
+        shape = Hs.shapes.pill,
         focusScale = FocusScale.NONE,
         modifier = modifier
             .fillMaxWidth()

@@ -23,7 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -31,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -84,7 +92,7 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(dimens.channelLogoWidth, dimens.channelLogoHeight)
-            .clip(RoundedCornerShape(dimens.badgeRadius))
+            .clip(Hs.shapes.logo)
             .background(Hs.colors.surface2),
         contentAlignment = Alignment.Center,
     ) {
@@ -117,14 +125,14 @@ fun initials(name: String): String =
 
 /**
  * Barre de progression. Sur une image ou une vidéo ([onMedia]) : barre
- * `#F4F4F5` sur rail noir à 60 %, hors thème ; ailleurs : Texte sur Surface 2.
+ * `#F4F4F5` sur rail noir à 60 %, hors thème ; ailleurs : Primaire sur Surface 2.
  */
 @Composable
 fun ProgressRail(fraction: Float, modifier: Modifier = Modifier, onMedia: Boolean = false) {
     val height = Hs.dimens.progressHeight
     val shape = RoundedCornerShape(height / 2)
     val rail = if (onMedia) HsColors.MediaScrim else Hs.colors.surface2
-    val bar = if (onMedia) HsColors.OnMedia else Hs.colors.text
+    val bar = if (onMedia) HsColors.OnMedia else Hs.colors.primary
     Box(
         modifier
             .fillMaxWidth()
@@ -166,10 +174,20 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         style = Hs.type.badge,
         color = HsColors.OnMediaText,
         modifier = modifier
-            .clip(RoundedCornerShape(Hs.dimens.badgeRadius))
+            .clip(Hs.shapes.pill)
             .background(HsColors.OnMedia)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     )
+}
+
+/** Filet intérieur de 1 dp de [color], tracé le long de [shape] par-dessus l'image. */
+fun Modifier.imageEdge(shape: Shape, color: Color): Modifier = drawWithContent {
+    drawContent()
+    val width = 1.dp.toPx()
+    val outline = shape.createOutline(Size(size.width - width, size.height - width), layoutDirection, this)
+    translate(width / 2, width / 2) {
+        drawOutline(outline, color, style = Stroke(width))
+    }
 }
 
 /**
@@ -193,23 +211,28 @@ fun PosterCard(
     fallbackIcon: ImageVector = Lucide.Film,
 ) {
     val dimens = Hs.dimens
+    val shape = Hs.shapes.poster
+    var focused by remember { mutableStateOf(false) }
     val description = if (progress != null) {
         stringResource(R.string.poster_in_progress, title, (progress * 100).roundToInt().coerceIn(0, 100))
     } else {
         title
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 8.dp else 10.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(POSTER_TITLE_GAP)) {
         HsSurface(
             onClick = onClick,
             onLongClick = onLongClick,
             focusScale = FocusScale.DEFAULT,
+            shape = shape,
             color = Hs.colors.surface2,
+            focusStyle = FocusStyle.Ring,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
+                .onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = description },
         ) {
-            RemoteImage(imageUrl, Modifier.fillMaxSize(), fallback = fallbackIcon)
+            RemoteImage(imageUrl, Modifier.fillMaxSize().imageEdge(shape, Hs.colors.glassBorder), fallback = fallbackIcon)
             if (watched) {
                 WatchedBadge(
                     Modifier
@@ -229,7 +252,7 @@ fun PosterCard(
         }
         Text(
             text = title,
-            style = posterTitleStyle(),
+            style = posterTitleStyle().copy(fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal),
             minLines = POSTER_TITLE_LINES,
             maxLines = POSTER_TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
@@ -246,6 +269,9 @@ fun PosterCard(
  * se distingue du III.
  */
 const val POSTER_TITLE_LINES = 2
+
+/** Écart entre une affiche et son titre, à la TV comme au doigt (passe de densité). */
+val POSTER_TITLE_GAP = 6.dp
 
 @Composable
 fun posterTitleStyle(): TextStyle = if (Hs.dimens.isTv) Hs.type.small else Hs.type.body

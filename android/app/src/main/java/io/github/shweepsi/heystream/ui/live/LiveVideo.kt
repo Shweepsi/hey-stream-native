@@ -1,7 +1,6 @@
 package io.github.shweepsi.heystream.ui.live
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,8 @@ import io.github.shweepsi.heystream.ui.components.FocusScale
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.LiveBadge
+import io.github.shweepsi.heystream.ui.components.chrome
+import io.github.shweepsi.heystream.ui.components.imageEdge
 import io.github.shweepsi.heystream.ui.currentIs24Hour
 import io.github.shweepsi.heystream.ui.currentLocale
 import io.github.shweepsi.heystream.ui.theme.Hs
@@ -77,7 +78,7 @@ internal fun LiveVideo(
     val isTv = dimens.isTv
     val fullscreen = state.fullscreen
     val preview = state.preview
-    val shape = if (fullscreen) RectangleShape else RoundedCornerShape(dimens.radius)
+    val shape = if (fullscreen) RectangleShape else Hs.shapes.poster
     val videoLabel = preview?.let { stringResource(R.string.live_preview_video_of, it.name) } ?: stringResource(R.string.live_preview_video)
     HsSurface(
         onClick = actions::onVideoClick,
@@ -90,7 +91,7 @@ internal fun LiveVideo(
             // Lecteur d'écran (au doigt) : la zone se nomme, au lieu d'être un bouton sans libellé.
             .semantics { contentDescription = videoLabel }
             .focusProperties { canFocus = false }
-            .then(if (fullscreen || !isTv) Modifier else Modifier.border(1.dp, Hs.colors.surface2, shape)),
+            .then(if (fullscreen) Modifier else Modifier.imageEdge(shape, Hs.colors.glassBorder)),
     ) {
         video(Modifier.fillMaxSize())
         val inset = if (isTv) 12.dp else 14.dp
@@ -176,8 +177,7 @@ private fun MediaText(text: String, modifier: Modifier = Modifier) {
         color = HsColors.OnMedia,
         textAlign = TextAlign.Center,
         modifier = modifier
-            .clip(RoundedCornerShape(Hs.dimens.badgeRadius))
-            .background(HsColors.MediaScrim)
+            .chrome(Hs.shapes.row, Hs.colors)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
@@ -190,8 +190,7 @@ private fun FullscreenInfo(preview: LivePreview, nowSecs: Long, modifier: Modifi
     Row(
         modifier
             .widthIn(max = if (dimens.isTv) 520.dp else 560.dp)
-            .clip(RoundedCornerShape(dimens.radius))
-            .background(HsColors.MediaScrim)
+            .chrome(Hs.shapes.card, Hs.colors)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +232,7 @@ private fun FullscreenInfo(preview: LivePreview, nowSecs: Long, modifier: Modifi
 
 /**
  * Progression du programme sur le bandeau. Le rail « sur image » (noir à 60 %)
- * disparaîtrait sur le fond du bandeau, lui-même noir à 60 % : rail blanc
+ * disparaîtrait sur le fond sombre du bandeau : rail blanc
  * translucide, barre `#F4F4F5`.
  */
 @Composable
@@ -263,12 +262,12 @@ private fun ExitFullscreenButton(onClick: () -> Unit, modifier: Modifier = Modif
     HsSurface(
         onClick = onClick,
         shape = CircleShape,
-        color = HsColors.MediaScrim,
         contentColor = HsColors.OnMedia,
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(Hs.dimens.minTouch)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = label }
+            .chrome(CircleShape, Hs.colors),
     ) {
         Icon(Lucide.ChevronLeft, contentDescription = null, tint = LocalContentColor.current, modifier = Modifier.size(Hs.dimens.icon))
     }

@@ -22,6 +22,7 @@ import io.github.shweepsi.heystream.ui.appGraph
 import io.github.shweepsi.heystream.ui.components.ParentalPinDialog
 import io.github.shweepsi.heystream.ui.components.rememberNow
 import io.github.shweepsi.heystream.ui.theme.Hs
+import io.github.shweepsi.heystream.ui.theme.isPhone
 
 /**
  * Direct : catégories | chaînes | aperçu vidéo et programme. [initialChannelId]
@@ -76,7 +77,11 @@ fun LiveScreen(initialChannelId: Long?, onBack: () -> Unit) {
     }
 }
 
-/** Plein écran au doigt : barres du système masquées (un glissement les montre). */
+/**
+ * Plein écran au doigt : barres du système masquées (un glissement les montre).
+ * Au téléphone, l'app entière est déjà en plein écran (`MainActivity`) : en
+ * sortant, on ne remontre pas les barres.
+ */
 @Composable
 private fun HideSystemBars(hidden: Boolean) {
     val view = LocalView.current
@@ -86,7 +91,8 @@ private fun HideSystemBars(hidden: Boolean) {
         val controller = WindowCompat.getInsetsController(window, view)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+        val phone = view.context.isPhone()
+        onDispose { if (!phone) controller.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 

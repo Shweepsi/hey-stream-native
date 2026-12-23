@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Ligne « abonnement » de l'accueil. */
 sealed interface Subscription {
@@ -53,8 +54,15 @@ fun Subscription.text(): String {
     }
 }
 
-class HomeViewModel(session: CoreSession) : ViewModel() {
+class HomeViewModel(session: CoreSession, wall: WallPosters) : ViewModel() {
     val subscription: StateFlow<Subscription?> = session.account
         .map { subscriptionOf(it, System.currentTimeMillis() / 1000) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Affiches du mur de l'accueil. */
+    val posters: StateFlow<List<String>> = wall.urls
+
+    init {
+        viewModelScope.launch { wall.load() }
+    }
 }

@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -151,6 +152,7 @@ class UpdateUiTest {
     }
 
     @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xxhdpi")
     fun aboutShowsTheResumingLabelWhileTheUpdateIsFoundAgain() {
         compose.setContent {
             HeyStreamTheme {
@@ -189,6 +191,7 @@ class UpdateUiTest {
     }
 
     @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xxhdpi")
     fun autoCheckSwitchIsOffered() {
         var chosen: Boolean? = null
         val actions = object : SettingsActions {
@@ -214,6 +217,7 @@ class UpdateUiTest {
     }
 
     @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xxhdpi")
     fun aboutOffersTheNewVersion() {
         var installing: AppUpdate? = null
         val actions = object : SettingsActions {
@@ -238,6 +242,7 @@ class UpdateUiTest {
     }
 
     @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xxhdpi")
     fun failedCheckIsExplained() {
         compose.setContent {
             HeyStreamTheme {

@@ -27,6 +27,11 @@ class HomeScreenshotTest {
         HomeContent(Subscription.ValidUntil(1_805_000_000), {}, {}, {}, {}, {})
     }
 
+    // Rien en cache : affiches dessinées.
+    @Test fun homeWallTv() = compose.capture("home_wall", Device.Tv) {
+        HomeContent(Subscription.ValidUntil(1_805_000_000), {}, {}, {}, {}, {}, wall = List(44) { "https://exemple.com/$it.jpg" })
+    }
+
     @Test fun homeTablet() = home(Device.Tablet, Subscription.Expired(1_760_000_000))
 
     @Test fun homePhone() = home(Device.Phone, Subscription.Unlimited)

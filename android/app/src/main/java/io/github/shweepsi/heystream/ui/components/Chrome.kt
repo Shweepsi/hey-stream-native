@@ -1,7 +1,6 @@
 package io.github.shweepsi.heystream.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,13 +38,16 @@ import io.github.shweepsi.heystream.R
 import io.github.shweepsi.heystream.ui.Formats
 import io.github.shweepsi.heystream.ui.currentIs24Hour
 import io.github.shweepsi.heystream.ui.currentLocale
+import io.github.shweepsi.heystream.ui.theme.BrandFont
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.theme.tabular
 import kotlinx.coroutines.delay
 
-/** Logo C : symbole, suivi du mot « Hey Stream » si [wordmark]. */
+/**
+ * Logo en verre : le symbole (triangle de lecture en verre dépoli à filet bleu,
+ * deux ondes bleues), suivi du mot « Hey Stream » en [BrandFont] si [wordmark].
+ */
 @Composable
 fun Logo(modifier: Modifier = Modifier, size: Dp = 30.dp, wordmark: Boolean = true) {
     Row(
@@ -56,12 +58,12 @@ fun Logo(modifier: Modifier = Modifier, size: Dp = 30.dp, wordmark: Boolean = tr
         Image(
             painter = painterResource(R.drawable.ic_logo),
             contentDescription = if (wordmark) null else stringResource(R.string.app_name),
-            modifier = Modifier.size(size * 1.18f, size),
+            modifier = Modifier.size(size * 1.21f, size),
         )
         if (wordmark) {
             Text(
                 text = stringResource(R.string.wordmark),
-                style = Hs.type.title.copy(fontWeight = FontWeight.Bold),
+                style = Hs.type.title.copy(fontFamily = BrandFont, fontWeight = FontWeight.ExtraBold),
                 maxLines = 1,
             )
         }
@@ -114,7 +116,6 @@ fun HsTopBar(
     Row(
         modifier
             .fillMaxWidth()
-            .background(Hs.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .height(Hs.dimens.topBarHeight)
             .padding(horizontal = Hs.dimens.screenHorizontal - 8.dp),
@@ -183,7 +184,7 @@ fun MessageState(
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
             if (icon != null) {
-                val tint = if (alert) HsColors.Alert else Hs.colors.textSecondary
+                val tint = if (alert) Hs.colors.error else Hs.colors.textSecondary
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
             }
             Text(title, style = Hs.type.itemTitle, textAlign = TextAlign.Center)

@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -73,9 +72,11 @@ import io.github.shweepsi.heystream.core.TrackPreference
 import io.github.shweepsi.heystream.data.UpdateState
 import io.github.shweepsi.heystream.data.pendingUpdate
 import io.github.shweepsi.heystream.ui.components.BelowTopBar
+import io.github.shweepsi.heystream.ui.components.AppBackdrop
 import io.github.shweepsi.heystream.ui.components.ButtonStyle
 import io.github.shweepsi.heystream.ui.components.CategoryRow
 import io.github.shweepsi.heystream.ui.components.FocusScale
+import io.github.shweepsi.heystream.ui.components.GlassSurface
 import io.github.shweepsi.heystream.ui.components.HsButton
 import io.github.shweepsi.heystream.ui.components.HsSurface
 import io.github.shweepsi.heystream.ui.components.HsTopBar
@@ -91,7 +92,6 @@ import io.github.shweepsi.heystream.ui.home.Subscription
 import io.github.shweepsi.heystream.ui.home.needsAttention
 import io.github.shweepsi.heystream.ui.home.text
 import io.github.shweepsi.heystream.ui.theme.Hs
-import io.github.shweepsi.heystream.ui.theme.HsColors
 import io.github.shweepsi.heystream.ui.theme.Lucide
 import io.github.shweepsi.heystream.ui.update.buttonInert
 import io.github.shweepsi.heystream.ui.update.updateButtonLabel
@@ -104,6 +104,7 @@ import java.text.NumberFormat
  */
 enum class License(val asset: String, @StringRes val title: Int, @StringRes val licenseName: Int) {
     Inter("licenses/Inter-OFL.txt", R.string.settings_credit_inter, R.string.settings_credit_inter_license),
+    PlusJakartaSans("licenses/PlusJakartaSans-OFL.txt", R.string.settings_credit_jakarta, R.string.settings_credit_inter_license),
     Lucide("licenses/Lucide-ISC.txt", R.string.settings_credit_lucide, R.string.settings_credit_lucide_license),
     AndroidLibraries("", R.string.settings_credit_android, R.string.settings_credit_android_license),
     RustLibraries("licenses/rust.txt", R.string.settings_credit_rust, R.string.settings_credit_rust_license),
@@ -223,38 +224,38 @@ fun SettingsContent(
     BackHandler(enabled = isTv && contentFocused) {
         runCatching { sectionFocus.getValue(state.section).requestFocus() }
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Hs.colors.background),
-    ) {
-        if (!isTv) HsTopBar(stringResource(R.string.settings_title), actions::back)
-        Row(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .windowInsetsPadding(BelowTopBar)
-                .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical),
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) 30.dp else dimens.gapLarge),
-        ) {
-            SectionList(
-                selected = state.section,
-                focus = sectionFocus,
-                onSelect = actions::select,
-            )
-            Box(
+    AppBackdrop(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            if (!isTv) HsTopBar(stringResource(R.string.settings_title), actions::back)
+            Row(
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .onFocusChanged { contentFocused = it.hasFocus },
+                    .fillMaxWidth()
+                    .windowInsetsPadding(BelowTopBar)
+                    .padding(start = dimens.screenHorizontal, end = dimens.screenHorizontal, top = dimens.screenVertical, bottom = dimens.screenVertical),
+                horizontalArrangement = Arrangement.spacedBy(if (isTv) 30.dp else dimens.gapLarge),
             ) {
-                when (state.section) {
-                    SettingsSection.HiddenCategories -> HiddenCategoriesPane(state.categories, actions)
-                    SettingsSection.Parental -> ParentalPane(state.parental, actions)
-                    SettingsSection.Language -> LanguagePane(language, state.trackPreference, actions)
-                    SettingsSection.Catalog -> CatalogPane(state.catalog, actions)
-                    SettingsSection.Subscription -> SubscriptionPane(state.account, state.signingOut, actions)
-                    SettingsSection.About -> AboutPane(appVersion, state.coreVersion, crashReports, update, autoUpdate, devTools, actions)
+                SectionList(
+                    selected = state.section,
+                    focus = sectionFocus,
+                    onSelect = actions::select,
+                )
+                GlassSurface(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .onFocusChanged { contentFocused = it.hasFocus },
+                ) {
+                    Box(Modifier.fillMaxSize().padding(if (isTv) 14.dp else 16.dp)) {
+                        when (state.section) {
+                            SettingsSection.HiddenCategories -> HiddenCategoriesPane(state.categories, actions)
+                            SettingsSection.Parental -> ParentalPane(state.parental, actions)
+                            SettingsSection.Language -> LanguagePane(language, state.trackPreference, actions)
+                            SettingsSection.Catalog -> CatalogPane(state.catalog, actions)
+                            SettingsSection.Subscription -> SubscriptionPane(state.account, state.signingOut, actions)
+                            SettingsSection.About -> AboutPane(appVersion, state.coreVersion, crashReports, update, autoUpdate, devTools, actions)
+                        }
+                    }
                 }
             }
         }
@@ -269,29 +270,30 @@ private fun SectionList(
 ) {
     val dimens = Hs.dimens
     val focusManager = LocalFocusManager.current
-    Column(
-        Modifier
-            .width(if (dimens.isTv) 210.dp else 240.dp)
-            .fillMaxHeight()
-            .focusRestorer(focus.getValue(selected))
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = dimens.screenVertical),
-        verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 3.dp else 4.dp),
-    ) {
-        if (dimens.isTv) PanelLabel(stringResource(R.string.settings_title))
-        SettingsSection.entries.forEach { section ->
-            CategoryRow(
-                name = stringResource(section.title),
-                icon = section.icon,
-                selected = section == selected,
-                onClick = {
-                    onSelect(section)
-                    if (dimens.isTv) focusManager.moveFocus(FocusDirection.Right)
-                },
-                modifier = Modifier
-                    .focusRequester(focus.getValue(section))
-                    .onFocusChanged { if (it.isFocused) onSelect(section) },
-            )
+    GlassSurface(Modifier.width(if (dimens.isTv) 230.dp else 240.dp).fillMaxHeight()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .focusRestorer(focus.getValue(selected))
+                .verticalScroll(rememberScrollState())
+                .padding(if (dimens.isTv) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (dimens.isTv) 3.dp else 4.dp),
+        ) {
+            if (dimens.isTv) PanelLabel(stringResource(R.string.settings_title))
+            SettingsSection.entries.forEach { section ->
+                CategoryRow(
+                    name = stringResource(section.title),
+                    icon = section.icon,
+                    selected = section == selected,
+                    onClick = {
+                        onSelect(section)
+                        if (dimens.isTv) focusManager.moveFocus(FocusDirection.Right)
+                    },
+                    modifier = Modifier
+                        .focusRequester(focus.getValue(section))
+                        .onFocusChanged { if (it.isFocused) onSelect(section) },
+                )
+            }
         }
     }
 }
@@ -411,19 +413,15 @@ private fun SectionTabs(
     modifier: Modifier = Modifier,
 ) {
     val dimens = Hs.dimens
-    val shape = RoundedCornerShape(dimens.radius)
     Row(
-        modifier
-            .focusRestorer(focus.getValue(selected))
-            .clip(shape)
-            .background(Hs.colors.surface)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.focusRestorer(focus.getValue(selected)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Section.entries.forEach { section ->
             val isSelected = section == selected
             HsSurface(
                 onClick = { onSelect(section) },
+                shape = Hs.shapes.pill,
                 selected = isSelected,
                 role = Role.Tab,
                 contentColor = if (isSelected) Hs.colors.text else Hs.colors.textSecondary,
@@ -518,7 +516,7 @@ private fun SwitchRow(label: String, checked: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** Interrupteur dessiné en gris, blanc, noir (la couleur est réservée au logo et au focus). */
+/** Interrupteur : allumé en couleur primaire, éteint en gris. */
 @Composable
 private fun SwitchMark(checked: Boolean) {
     val colors = Hs.colors
@@ -530,8 +528,8 @@ private fun SwitchMark(checked: Boolean) {
         Modifier
             .size(width, height)
             .clip(CircleShape)
-            .background(if (checked) colors.text else colors.surface2)
-            .border(1.5.dp, if (checked) colors.text else colors.textSecondary, CircleShape)
+            .background(if (checked) colors.primaryFill else colors.surface2)
+            .border(1.5.dp, if (checked) colors.primary else colors.textSecondary, CircleShape)
             .padding(inset),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
@@ -539,7 +537,7 @@ private fun SwitchMark(checked: Boolean) {
             Modifier
                 .size(height - inset * 2)
                 .clip(CircleShape)
-                .background(if (checked) colors.background else colors.textSecondary),
+                .background(if (checked) colors.onPrimary else colors.textSecondary),
         )
     }
 }
@@ -611,7 +609,7 @@ private fun StatusLine(icon: ImageVector, text: String, bold: Boolean = true, al
         horizontalArrangement = Arrangement.spacedBy(if (dimens.isTv) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = if (alert) HsColors.Alert else Hs.colors.text, modifier = Modifier.size(dimens.icon))
+        Icon(icon, contentDescription = null, tint = if (alert) Hs.colors.error else Hs.colors.text, modifier = Modifier.size(dimens.icon))
         Text(
             text = text,
             style = if (bold) Hs.type.itemTitle else Hs.type.body,
@@ -780,7 +778,7 @@ private fun ResultLine(result: SectionResult) {
                 else -> Lucide.CircleCheck
             },
             contentDescription = null,
-            tint = if (result.outcome == RefreshOutcome.Failed) HsColors.Alert else Hs.colors.text,
+            tint = if (result.outcome == RefreshOutcome.Failed) Hs.colors.error else Hs.colors.text,
             modifier = Modifier.size(dimens.icon),
         )
         Text(
@@ -807,7 +805,7 @@ private fun SubscriptionPane(ui: AccountUi, signingOut: Boolean, actions: Settin
             Text(
                 text = subscription.text(),
                 style = if (alert) Hs.type.body.copy(fontWeight = FontWeight.Bold) else Hs.type.body,
-                color = if (alert) HsColors.Alert else Hs.colors.text,
+                color = if (alert) Hs.colors.error else Hs.colors.text,
             )
         }
         if (ui.maxConnections != null) {

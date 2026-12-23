@@ -15,6 +15,7 @@ import io.github.shweepsi.heystream.data.RefreshWorker
 import io.github.shweepsi.heystream.data.Telemetry
 import io.github.shweepsi.heystream.data.TelemetryWorker
 import io.github.shweepsi.heystream.player.PlayerController
+import io.github.shweepsi.heystream.ui.home.WallPosters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,9 @@ class HeyStreamApp : Application(), SingletonImageLoader.Factory {
     val session: CoreSession by lazy {
         CoreSession(this, CredentialStore(this), scope, playbackActive = { player.status.value.streaming })
     }
+
+    /** Affiches du mur de l'accueil (lues une fois par compte). */
+    val wall: WallPosters by lazy { WallPosters(session, scope) }
 
     /** Le lecteur vidéo (un seul pour toute l'app : jamais deux flux). */
     val player: PlayerController by lazy { PlayerController(this) }
